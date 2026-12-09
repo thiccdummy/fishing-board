@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-09T21:12:28+00:00",
-  "generated_display": "Dec 09, 2026 21:12 UTC",
+  "generated": "2026-12-09T21:38:34+00:00",
+  "generated_display": "Dec 09, 2026 21:38 UTC",
   "market": "Normal Alliance US",
   "source": "https://foreverecon.com",
   "source_note": "Prices from AHledger player scans via ForeverEcon. Unofficial.",
@@ -371,7 +371,7 @@
       "buyout": null,
       "listed": 4052,
       "sold": 1701,
-      "trend": -10.8,
+      "trend": -10.1,
       "vendor": 70,
       "fetched": true
     },
@@ -583,7 +583,7 @@
       "buyout": null,
       "listed": 7748,
       "sold": 4558,
-      "trend": -16.2,
+      "trend": -16.1,
       "vendor": 10,
       "fetched": true
     },

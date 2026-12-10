@@ -5,8 +5,10 @@ on:
   push:
     branches: [main]         # deploy immediately when the site itself changes
   schedule:
-    # Every 2 hours, offset off the hour to be kind to the source.
-    - cron: "17 */2 * * *"
+    # Every 2 hours, offset off the hour to be kind to the source. Two attempts
+    # per window because GitHub's scheduler silently drops runs under load; the
+    # second one normally finds the snapshot fresh and only re-deploys.
+    - cron: "7,37 */2 * * *"
   workflow_dispatch: {}      # "Run workflow" button for a manual refresh
 
 permissions:
@@ -37,8 +39,10 @@ jobs:
       - name: Refresh snapshot from ForeverEcon
         # A push is either a site edit or a snapshot pushed by the local timer,
         # so the repo already holds fresh data — don't scrape the source again.
+        # On a schedule, only scrape if the local backstop has not produced a
+        # snapshot in the last ~2 hours; otherwise just re-deploy what we have.
         if: github.event_name != 'push'
-        run: python scripts/refresh.py ${{ github.event_name == 'schedule' && '--min-age 100' || '' }}
+        run: python scripts/refresh.py ${{ github.event_name == 'schedule' && '--min-age 110' || '' }}
 
       - name: Build the shareable single-file copy
         run: python scripts/build_single.py

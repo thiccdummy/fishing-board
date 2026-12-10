@@ -280,6 +280,7 @@ tbody tr:last-child td { border-bottom: 0; }
 
 .r { text-align: right; font-variant-numeric: tabular-nums; }
 .fate { white-space: nowrap; }
+.fate-main { white-space: nowrap; }
 .l { text-align: left; }
 .name { font-weight: 600; }
 .sub-name { display: block; color: var(--muted); font-size: 11.5px; font-weight: 400; }
@@ -306,6 +307,9 @@ tbody tr:last-child td { border-bottom: 0; }
 .chip.grey { color: var(--muted); background: #1a0e26; }
 .chip.red { color: #2b0508; background: var(--red); border-color: var(--red); }
 .chip.skill { background: #1a0e26; border-color: #4a2a66; color: #d9c2ea; }
+.chip.dest { font-size: 9.5px; letter-spacing: .8px; padding: 1px 6px; background: transparent; }
+.chip.dest.ah { color: #cbb0ff; border-color: rgba(179, 136, 255, .45); }
+.chip.dest.vendor { color: var(--gold); border-color: rgba(255, 181, 46, .45); }
 
 .fineprint { color: var(--muted); font-size: 12px; margin: 12px 2px 0; max-width: 900px; }
 .fineprint em { color: #e6cff5; font-style: normal; }

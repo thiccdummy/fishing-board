@@ -81,6 +81,10 @@
     return ["ok", "blue"];
   }
 
+  function bestOf(list) {
+    return list.reduce(function (a, b) { return !a || b.v > a.v ? b : a; }, null);
+  }
+
   var LABEL = {
     core: "CORE", strong: "STRONG", volume: "VOLUME",
     ok: "OK", illiquid: "ILLIQUID", avoid: "AVOID", unpriced: "UNPRICED"
@@ -102,38 +106,72 @@
       if (!primary) return;
       usedAsFish[primaryKey] = true;
 
-      var boughtCost = 0, allCost = 0;
+      var boughtCost = 0;
       inputs.forEach(function (pair) {
+        if (pair[2]) return;                      // the fish itself is free in "catch" mode
         var it = items[pair[0]];
-        var v = it && isNum(it.buyout) ? it.buyout : 0;
-        allCost += v * (pair[1] || 1);
-        if (!pair[2]) boughtCost += v * (pair[1] || 1);
+        if (it && isNum(it.buyout)) boughtCost += it.buyout * (pair[1] || 1);
       });
 
       var hasOut = isNum(out.buyout);
-      var revenue = hasOut ? out.buyout * mul : null;
-      var cost = S.mode === "catch" ? boughtCost : allCost;
-      var rawNet = isNum(primary.buyout) ? primary.buyout * mul : null;
+      var cookedPrice = hasOut ? out.buyout : null;
 
-      var net, sold, pool, fate, cookedPrice;
-      if (hasOut) {
-        net = revenue - cost;
-        sold = out.sold;
-        pool = out.buyout * (isNum(out.sold) ? out.sold : 0) * mul;
-        cookedPrice = out.buyout;
-        var delta = isNum(net) && isNum(rawNet) ? net - rawNet : null;
-        fate = "&rarr; " + esc(out.name) +
-          (isNum(delta)
-            ? ' <span class="' + (delta >= 0 ? "pos" : "neg") + '">(' +
-              signedMoney(delta) + " vs raw)</span>"
+      // Every way to cash in the catch, priced in copper per unit:
+      //   raw to the auction house, raw to a vendor, cooked to either.
+      // Cooking keeps whatever reagents you had to buy; the fish's own cost is
+      // charged once, at the end, and only in "I buy the materials" mode.
+      var rawAH = isNum(primary.buyout) ? primary.buyout * mul : null;
+      var rawVendor = isNum(primary.vendor) ? primary.vendor : null;
+      var cookAH = hasOut ? out.buyout * mul - boughtCost : null;
+      var cookVendor = hasOut && isNum(out.vendor) ? out.vendor - boughtCost : null;
+
+      var opts = [];
+      if (isNum(rawAH)) opts.push({ v: rawAH, cook: false, where: "AH" });
+      if (isNum(rawVendor)) opts.push({ v: rawVendor, cook: false, where: "vendor" });
+      if (isNum(cookAH)) opts.push({ v: cookAH, cook: true, where: "AH" });
+      if (isNum(cookVendor)) opts.push({ v: cookVendor, cook: true, where: "vendor" });
+
+      var best = bestOf(opts);
+      var rawBest = bestOf(opts.filter(function (o) { return !o.cook; }));
+      var cookBest = bestOf(opts.filter(function (o) { return o.cook; }));
+
+      var net = null, sold = null, pool = null;
+      var fate = '<span class="dim">No price data</span>';
+      var plan = "";
+
+      if (best) {
+        var fishCost = S.mode === "buy" && isNum(primary.buyout) ? primary.buyout : 0;
+        net = best.v - fishCost;
+        sold = best.cook ? out.sold : primary.sold;
+        if (best.where === "AH") {
+          var src = best.cook ? out : primary;
+          pool = isNum(src.buyout) && isNum(src.sold) ? src.buyout * src.sold * mul : null;
+        }
+
+        var verb = best.cook
+          ? "&rarr; " + esc(out.name)
+          : "Sell raw";
+        plan = best.cook
+          ? "Cook " + out.name + " \u2192 " + (best.where === "AH" ? "AH" : "vendor")
+          : (best.where === "AH" ? "Sell raw \u2192 AH" : "Vendor raw");
+
+        // Compare against the decision that actually matters: cooking vs raw,
+        // and raw-vs-vendor only when that is the live choice.
+        var alt = null;
+        if (best.cook && rawBest) {
+          alt = { v: rawBest.v, label: rawBest.where === "AH" ? "vs raw" : "vs vendor" };
+        } else if (!best.cook && cookBest) {
+          alt = { v: cookBest.v, label: "vs cooking" };
+        } else if (!best.cook && best.where === "vendor" && isNum(rawAH)) {
+          alt = { v: rawAH, label: "vs AH" };
+        }
+        var gap = alt ? best.v - alt.v : null;
+
+        fate = '<span class="fate-main"><span class="chip dest ' + (best.where === "AH" ? "ah" : "vendor") + '">' +
+          (best.where === "AH" ? "AH" : "VENDOR") + "</span> " + verb + "</span>" +
+          (isNum(gap) && gap > 0
+            ? ' <span class="pos">(' + signedMoney(gap) + " " + alt.label + ")</span>"
             : "");
-      } else {
-        net = rawNet;
-        sold = primary.sold;
-        pool = isNum(primary.buyout) && isNum(primary.sold)
-          ? primary.buyout * primary.sold * mul : null;
-        cookedPrice = null;
-        fate = '<span class="dim">Cooked not priced &mdash; sell raw</span>';
       }
 
       var v = verdict(net, sold, pool);
@@ -141,6 +179,7 @@
         name: primary.name,
         sub: primary.note || (primary.kind === "fish" ? primary.water : ""),
         outName: out.name,
+        plan: plan,
         zones: zoneList(inputs.map(function (i) { return i[0]; })),
         skill: primary.skill,
         raw: primary.buyout,
@@ -168,18 +207,33 @@
       var net = it.buyout * mul;
       var sold = it.sold;
       var pool = isNum(sold) ? it.buyout * sold * mul : null;
+
+      // No recipe: the only choice is auction house vs vendor.
+      var rawAH = isNum(it.buyout) ? it.buyout * mul : null;
+      var vend = isNum(it.vendor) ? it.vendor : null;
+      var toVendor = isNum(vend) && (!isNum(rawAH) || vend > rawAH);
+      var bestExit = toVendor ? vend : rawAH;
+      if (isNum(bestExit)) {
+        var fishCost = S.mode === "buy" && isNum(it.buyout) ? it.buyout : 0;
+        net = bestExit - fishCost;
+        pool = toVendor ? null : pool;
+      }
       var v = verdict(net, sold, pool);
       plays.push({
         name: it.name,
         sub: it.kind === "pearl" ? "per pearl \u00b7 rare from clams" :
              it.kind === "meat" ? "clam product" : (it.note || it.water || ""),
         outName: "",
+        plan: toVendor ? "Vendor raw" : "Sell raw \u2192 AH",
         zones: it.zones || [],
         skill: it.skill,
         raw: it.buyout,
         vendor: it.vendor,
         cooked: null,
-        fate: '<span class="dim">Sell raw</span>',
+        fate: isNum(bestExit)
+          ? '<span class="fate-main"><span class="chip dest ' + (toVendor ? "vendor" : "ah") + '">' +
+            (toVendor ? "VENDOR" : "AH") + "</span> " + "Sell raw</span>"
+          : '<span class="dim">No price data</span>',
         net: net,
         sold: sold,
         pool: pool,
@@ -263,7 +317,7 @@
 
     var cards = [
       ["Best per unit", best ? money(best.net) : "\u2014",
-        best ? best.name + (best.outName ? " \u2192 " + best.outName : "") : "no liquid picks"],
+        best ? best.name + (best.plan ? " \u00b7 " + best.plan : "") : "no liquid picks"],
       ["Biggest market", big ? money(big.pool) + "/day" : "\u2014",
         big ? big.name : "no data"],
       ["Deepest demand", deep ? (deep.sold || 0).toLocaleString() + "/day" : "\u2014",
@@ -375,8 +429,13 @@
       });
       var net = o.buyout * mul - cost;
       if (net < 0) {
+        var rawAH = isNum(primary.buyout) ? primary.buyout * mul : null;
+        var vend = isNum(primary.vendor) ? primary.vendor : null;
+        var exit = isNum(vend) && (!isNum(rawAH) || vend > rawAH)
+          ? "vendor <b>" + esc(primary.name) + "</b> instead (" + money(vend) + " each)"
+          : "sell <b>" + esc(primary.name) + "</b> raw instead";
         out.push("<b>" + esc(o.name) + "</b> loses " + money(Math.abs(net)) +
-          " per craft \u2014 sell <b>" + esc(primary.name) + "</b> raw instead.");
+          " per craft \u2014 " + exit + ".");
       }
       if (isNum(o.sold) && o.sold < 25 && net > 300) {
         out.push("<b>" + esc(o.name) + "</b> shows a " + signedMoney(net) +
@@ -434,7 +493,7 @@
       " (" + (D.market || "") + ")"];
     rows.forEach(function (p, i) {
       lines.push((i + 1) + ". " + p.name +
-        (p.outName ? " \u2192 " + p.outName : "") +
+        (p.plan ? " \u2014 " + p.plan : "") +
         " \u2014 " + signedMoney(p.net) + "/unit \u00b7 " +
         (isNum(p.sold) ? p.sold : "?") + " sold/day \u00b7 " +
         (p.zones.slice(0, 2).join(", ") || "zone n/a"));

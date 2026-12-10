@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy2.outputs.page_url }}
 
     steps:
       - name: Checkout
@@ -35,7 +35,10 @@ jobs:
           python-version: "3.12"
 
       - name: Refresh snapshot from ForeverEcon
-        run: python scripts/refresh.py
+        # A push is either a site edit or a snapshot pushed by the local timer,
+        # so the repo already holds fresh data — don't scrape the source again.
+        if: github.event_name != 'push'
+        run: python scripts/refresh.py ${{ github.event_name == 'schedule' && '--min-age 100' || '' }}
 
       - name: Build the shareable single-file copy
         run: python scripts/build_single.py
@@ -74,4 +77,12 @@ jobs:
 
       - name: Deploy to GitHub Pages
         id: deploy
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      # Pages occasionally refuses a deploy ("Deployment failed, try again").
+      # One retry turns those into a green run instead of a stale site.
+      - name: Retry the Pages deploy once
+        id: deploy2
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4

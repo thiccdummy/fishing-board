@@ -320,9 +320,25 @@ def load_cache() -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--min-age", type=int, default=0, metavar="MINUTES",
+                    help="skip the scrape if the cached snapshot is younger than this")
     args = ap.parse_args()
 
     cache = load_cache()
+
+    # When a local/backup timer has just refreshed, a scheduled run should not
+    # hit the source again for the same data.
+    if args.min_age > 0:
+        gen = cache.get("generated")
+        if gen:
+            try:
+                age = (datetime.now(timezone.utc) - datetime.fromisoformat(gen)).total_seconds() / 60
+            except ValueError:
+                age = None
+            if age is not None and age < args.min_age:
+                print(f"snapshot is {age:.0f} min old (min {args.min_age}) — nothing to do")
+                return 0
+
     prev = cache.get("items", {})
     items: dict[str, dict] = {}
     failures = 0

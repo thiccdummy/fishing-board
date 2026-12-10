@@ -125,13 +125,34 @@ Discord also caches the whole embed per page URL. If the plain link is already s
 
 | | |
 |---|---|
-| **Refresh cadence** | Every 2 hours via GitHub Actions (cron is best-effort; GitHub can delay it) |
+| **Refresh cadence** | Every 2 hours — GitHub Actions schedule **plus** a local timer backstop (GitHub drops runs; see below) |
 | **True real-time?** | No. ForeverEcon sends no `Access-Control-Allow-Origin`, so a browser cannot call it directly from your page. Every "live" dashboard built on it has to refresh server-side like this. |
 | **If they add CORS or an API later** | Swap `assets/data.js` for a `fetch()` in `app.js` and you get on-page freshness |
 | **GitHub gotcha** | Scheduled workflows pause after ~60 days with no commits. The bot commits whenever prices change, which is usually often enough — if the board goes quiet, hit **Run workflow** once |
 | **Politeness** | ~38 requests per run, 0.35 s apart, descriptive User-Agent, retries. `robots.txt` allows `/` and disallows `/api/` — this only reads `/item/*` pages |
 | **Failure behaviour** | A failed page keeps its last known price and is flagged; it never blanks the board |
 | **History** | Each run appends to `data/history.jsonl`, so you own a price time-series the source doesn't publish |
+
+### When the cron goes quiet
+
+GitHub's scheduler is best-effort and has dropped runs for 13–16 hours at a stretch, and Pages
+deploys fail on their side now and then. The workflow handles the second part with one automatic
+retry, and skips re-scraping on a `push` because the repo already holds the data.
+
+For the first part there is a local backstop. `scripts/local_refresh.sh` fetches, refreshes,
+rebuilds and pushes — and refuses to run if the working tree is dirty or has unpushed commits:
+
+    bash scripts/local_refresh.sh
+
+A **user** systemd timer runs it every two hours while this machine is on, and runs one missed
+cycle after a reboot (`Persistent=true`):
+
+    systemctl --user list-timers fishing-board-refresh.timer
+    systemctl --user status fishing-board-refresh.service
+    systemctl --user disable --now fishing-board-refresh.timer   # turn it off
+
+It pushes with the existing SSH key, so it needs no GitHub token — and nothing in the repo ever
+stores one.
 
 ## What the numbers mean (and don't)
 

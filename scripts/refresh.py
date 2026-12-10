@@ -255,11 +255,16 @@ def parse_money(text: str):
 
 
 def find_value(lines: list[str], label: str, kind: str = "text"):
-    """Return the value rendered just after `label`."""
+    """Return the value rendered just after `label`.
+
+    Labels can appear more than once — a summary card and a details table — and
+    the first one may be followed by unrelated text ("Lowest buyout · updated
+    Dec 10, 2026"). Keep scanning later occurrences instead of giving up.
+    """
     for i, ln in enumerate(lines):
         if not ln.lower().startswith(label.lower()):
             continue
-        for j in range(i + 1, min(i + 5, len(lines))):
+        for j in range(i + 1, min(i + 6, len(lines))):
             cand = lines[j]
             if kind == "money":
                 # Value may be one element ("1.4g") or split ("1" "g" "44" "s").
@@ -283,7 +288,7 @@ def find_value(lines: list[str], label: str, kind: str = "text"):
             else:
                 if cand and not cand.startswith(("Median", "Depth", "Listed", "Every", "Prices")):
                     return cand
-        return None
+        # no value next to this occurrence — try the next one
     return None
 
 
@@ -352,6 +357,16 @@ def main() -> int:
                 row["price_carried"] = True
         items[key] = row
         time.sleep(DELAY)
+
+    # If the source changes its markup, every buyout can vanish while individual
+    # fetches still "succeed". That is how the board went blank once: fail loudly
+    # and keep the last good snapshot instead of committing a price-less board.
+    priced_buyouts = sum(1 for v in items.values() if isinstance(v.get("buyout"), (int, float)))
+    if priced_buyouts < len(CATALOG) * 0.5 and not args.dry_run:
+        print(f"error: only {priced_buyouts}/{len(CATALOG)} items have a lowest buyout. "
+              f"The source layout probably changed — refusing to overwrite good data.",
+              file=sys.stderr)
+        return 2
 
     now = datetime.now(timezone.utc)
     payload = {

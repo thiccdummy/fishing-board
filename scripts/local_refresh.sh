@@ -30,13 +30,20 @@ if ! flock -n 9; then
   exit 0
 fi
 
-# Keep the log bounded, then mirror everything to both journal and log file.
+# Keep the log bounded, then send the full transcript there while the one-line
+# summaries still reach the journal (fd 3 is the original stdout).
 if [ -f "$LOG" ] && [ "$(stat -c%s "$LOG" 2>/dev/null || echo 0)" -gt "$MAX_LOG" ]; then
   tail -c 200000 "$LOG" > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"
 fi
-exec > >(tee -a "$LOG") 2>&1
+exec 3>&1
+exec >>"$LOG" 2>&1
 
-say() { printf '[%s] %s\n' "$(date -u +%H:%M:%SZ)" "$*"; }
+say() {
+  local line
+  line=$(printf '[%s] %s' "$(date -u +%H:%M:%SZ)" "$*")
+  printf '%s\n' "$line" >&3    # journal / terminal
+  printf '%s\n' "$line"         # log file
+}
 
 say "=== refresh start ==="
 

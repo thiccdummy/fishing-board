@@ -164,12 +164,19 @@ case "$run_status" in
   *)         say "actions run $run_id still $run_status after 4 min" ;;
 esac
 
-# 3. If the deploy failed, push one empty commit to re-run it. Rate-limited so a
-#    genuinely broken workflow cannot loop.
+# 3. If the deploy failed (or GitHub never created the run), push one empty
+#    commit to re-run it. Not when the API itself was unreachable — that says
+#    nothing about the deploy. Rate-limited so a broken workflow cannot loop.
 marker="$STATE/last-retrigger"
 now=$(date +%s)
 last=$(cat "$marker" 2>/dev/null || echo 0)
-if [ "$run_conclusion" != success ] && [ $((now - last)) -gt 2700 ]; then
+needs_retry=no
+if [ "$run_status" = none ]; then
+  needs_retry=yes
+elif [ "$run_status" = completed ] && [ "$run_conclusion" != success ]; then
+  needs_retry=yes
+fi
+if [ "$needs_retry" = yes ] && [ $((now - last)) -gt 2700 ]; then
   say "deploy did not succeed — re-triggering once"
   echo "$now" >"$marker"
   git -c user.name="Hench 4 Life refresh" \

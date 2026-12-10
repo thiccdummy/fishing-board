@@ -14,6 +14,7 @@ Run after every refresh (the GitHub workflow does this automatically):
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 import zipfile
@@ -24,6 +25,11 @@ ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 OUT = DIST / "guild-fishing-board.html"
 ZIP = DIST / "guild-fishing-board-site.zip"
+LATEST = ROOT / "data" / "latest.json"
+
+# Zip entries carry mtimes; two builds of identical files would still differ and
+# the bot would commit binary churn every run. Pin both.
+ZIP_DATE = (1980, 1, 1, 0, 0, 0)
 
 CSS_TAG = '<link rel="stylesheet" href="assets/style.css">'
 JS_FILES = ["config.js", "data.js", "app.js"]
@@ -59,7 +65,16 @@ def main() -> int:
     if leftovers:
         fail("still references external files: " + ", ".join(leftovers))
 
-    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    # Stamp the build with the data's own timestamp, not the wall clock, so an
+    # unchanged snapshot produces a byte-identical file.
+    stamp = "unknown"
+    try:
+        generated = json.loads(LATEST.read_text(encoding="utf-8")).get("generated")
+        if generated:
+            stamp = (datetime.fromisoformat(generated)
+                     .astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"))
+    except (OSError, ValueError, TypeError):
+        pass
     html = html.replace(
         "</head>",
         f'<meta name="generator" content="guild-fishing-board (single file, built {stamp})">\n</head>',
@@ -69,14 +84,20 @@ def main() -> int:
     OUT.write_text(html, encoding="utf-8")
 
     # A zip of the normal multi-file version, for anyone who wants to edit it.
+    def add(z: zipfile.ZipFile, path: Path, arcname: str) -> None:
+        info = zipfile.ZipInfo(arcname, date_time=ZIP_DATE)
+        info.compress_type = zipfile.ZIP_DEFLATED
+        info.external_attr = 0o644 << 16
+        z.writestr(info, path.read_bytes())
+
     with zipfile.ZipFile(ZIP, "w", zipfile.ZIP_DEFLATED) as z:
-        z.write(ROOT / "index.html", "fishing-board/index.html")
+        add(z, ROOT / "index.html", "fishing-board/index.html")
         for f in sorted((ROOT / "assets").glob("*")):
             # og.png is only used by link previews; keep the editable zip small.
             if f.suffix == ".png":
                 continue
-            z.write(f, f"fishing-board/assets/{f.name}")
-        z.write(ROOT / "README.md", "fishing-board/README.md")
+            add(z, f, f"fishing-board/assets/{f.name}")
+        add(z, ROOT / "README.md", "fishing-board/README.md")
 
     kb = OUT.stat().st_size / 1024
     print(f"Wrote {OUT.relative_to(ROOT)}  ({kb:.0f} KB, self-contained)")

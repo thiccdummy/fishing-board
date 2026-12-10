@@ -27,8 +27,10 @@ OUT = DIST / "guild-fishing-board.html"
 ZIP = DIST / "guild-fishing-board-site.zip"
 LATEST = ROOT / "data" / "latest.json"
 
-# Zip entries carry mtimes; two builds of identical files would still differ and
-# the bot would commit binary churn every run. Pin both.
+# Zip entries carry mtimes, and deflate output varies with the zlib build (our
+# machine vs the Ubuntu runner), so two builds of identical files would still
+# differ and the bot would commit binary churn every run. Store the files raw
+# and pin the date: byte-identical input now gives a byte-identical zip.
 ZIP_DATE = (1980, 1, 1, 0, 0, 0)
 
 CSS_TAG = '<link rel="stylesheet" href="assets/style.css">'
@@ -86,11 +88,11 @@ def main() -> int:
     # A zip of the normal multi-file version, for anyone who wants to edit it.
     def add(z: zipfile.ZipFile, path: Path, arcname: str) -> None:
         info = zipfile.ZipInfo(arcname, date_time=ZIP_DATE)
-        info.compress_type = zipfile.ZIP_DEFLATED
+        info.compress_type = zipfile.ZIP_STORED
         info.external_attr = 0o644 << 16
         z.writestr(info, path.read_bytes())
 
-    with zipfile.ZipFile(ZIP, "w", zipfile.ZIP_DEFLATED) as z:
+    with zipfile.ZipFile(ZIP, "w", zipfile.ZIP_STORED) as z:
         add(z, ROOT / "index.html", "fishing-board/index.html")
         for f in sorted((ROOT / "assets").glob("*")):
             # og.png is only used by link previews; keep the editable zip small.

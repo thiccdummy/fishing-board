@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-19T22:06:41+00:00",
-  "generated_display": "Dec 19, 2026 22:06 UTC",
+  "generated": "2026-12-19T22:24:26+00:00",
+  "generated_display": "Dec 19, 2026 22:24 UTC",
   "market": "Normal Alliance US",
   "source": "https://foreverecon.com",
   "source_note": "Prices from AHledger player scans via ForeverEcon. Unofficial.",
@@ -24,8 +24,8 @@
       "price": 650,
       "buyout": 650,
       "listed": 3415,
-      "sold": 5254,
-      "trend": -6.6,
+      "sold": 5205,
+      "trend": -6.8,
       "vendor": 12,
       "fetched": true
     },
@@ -44,7 +44,7 @@
       "price": 610,
       "buyout": 610,
       "listed": 1999,
-      "sold": 6481,
+      "sold": 6455,
       "trend": -8.7,
       "vendor": 5,
       "fetched": true
@@ -66,7 +66,7 @@
       "price": 180,
       "buyout": 180,
       "listed": 2106,
-      "sold": 5028,
+      "sold": 4982,
       "trend": -0.9,
       "vendor": 10,
       "fetched": true
@@ -89,7 +89,7 @@
       "price": 90,
       "buyout": 90,
       "listed": 2361,
-      "sold": 2604,
+      "sold": 2602,
       "trend": -42.3,
       "vendor": 10,
       "fetched": true
@@ -109,7 +109,7 @@
       "price": 150,
       "buyout": 150,
       "listed": 7054,
-      "sold": 7320,
+      "sold": 7257,
       "trend": -39.3,
       "vendor": null,
       "fetched": true
@@ -131,7 +131,7 @@
       "price": 150,
       "buyout": 150,
       "listed": 4931,
-      "sold": 19998,
+      "sold": 19811,
       "trend": -10.7,
       "vendor": 10,
       "fetched": true
@@ -152,7 +152,7 @@
       "price": 75,
       "buyout": 75,
       "listed": 1436,
-      "sold": 7031,
+      "sold": 6966,
       "trend": null,
       "vendor": 6,
       "fetched": true
@@ -174,7 +174,7 @@
       "price": 41,
       "buyout": 41,
       "listed": 4154,
-      "sold": 8402,
+      "sold": 8328,
       "trend": null,
       "vendor": 4,
       "fetched": true
@@ -197,7 +197,7 @@
       "price": 85,
       "buyout": 85,
       "listed": 1872,
-      "sold": 1861,
+      "sold": 1900,
       "trend": null,
       "vendor": 6,
       "fetched": true
@@ -216,7 +216,7 @@
       "price": 500,
       "buyout": 500,
       "listed": 345,
-      "sold": 2140,
+      "sold": 2120,
       "trend": null,
       "vendor": 4,
       "fetched": true
@@ -238,7 +238,7 @@
       "price": 160,
       "buyout": 160,
       "listed": 1081,
-      "sold": 1351,
+      "sold": 1374,
       "trend": -10.9,
       "vendor": 125,
       "fetched": true
@@ -258,7 +258,7 @@
       "price": 160,
       "buyout": 160,
       "listed": 587,
-      "sold": 387,
+      "sold": 384,
       "trend": -14.0,
       "vendor": 160,
       "fetched": true
@@ -281,7 +281,7 @@
       "price": 37,
       "buyout": 37,
       "listed": 6487,
-      "sold": 11675,
+      "sold": 11638,
       "trend": null,
       "vendor": 5,
       "fetched": true
@@ -304,7 +304,7 @@
       "price": 110,
       "buyout": 110,
       "listed": 2590,
-      "sold": 16908,
+      "sold": 16750,
       "trend": null,
       "vendor": 4,
       "fetched": true
@@ -325,7 +325,7 @@
       "price": 100,
       "buyout": 100,
       "listed": 4150,
-      "sold": 4474,
+      "sold": 4627,
       "trend": null,
       "vendor": 4,
       "fetched": true
@@ -348,7 +348,7 @@
       "price": 110,
       "buyout": 110,
       "listed": 1262,
-      "sold": 3690,
+      "sold": 3655,
       "trend": -42.6,
       "vendor": 25,
       "fetched": true
@@ -370,7 +370,7 @@
       "price": 100,
       "buyout": 100,
       "listed": 333,
-      "sold": 387,
+      "sold": 627,
       "trend": null,
       "vendor": 70,
       "fetched": true
@@ -414,8 +414,8 @@
       "price": 12000,
       "buyout": 12000,
       "listed": 326,
-      "sold": 794,
-      "trend": -13.3,
+      "sold": 786,
+      "trend": -13.5,
       "vendor": 10000,
       "fetched": true
     },
@@ -436,7 +436,7 @@
       "price": 1200,
       "buyout": 1200,
       "listed": 457,
-      "sold": 1081,
+      "sold": 1071,
       "trend": -16.4,
       "vendor": 1000,
       "fetched": true
@@ -458,7 +458,7 @@
       "price": 1100,
       "buyout": 1100,
       "listed": 1333,
-      "sold": 1371,
+      "sold": 1358,
       "trend": null,
       "vendor": 750,
       "fetched": true
@@ -480,7 +480,7 @@
       "price": 200,
       "buyout": 200,
       "listed": 396,
-      "sold": 927,
+      "sold": 930,
       "trend": -49.4,
       "vendor": 200,
       "fetched": true
@@ -499,7 +499,7 @@
       "price": 70,
       "buyout": 70,
       "listed": 2598,
-      "sold": 13602,
+      "sold": 13474,
       "trend": -34.0,
       "vendor": 50,
       "fetched": true
@@ -518,8 +518,8 @@
       "price": 87,
       "buyout": 87,
       "listed": 1234,
-      "sold": 12227,
-      "trend": null,
+      "sold": 12150,
+      "trend": -2.3,
       "vendor": 22,
       "fetched": true
     },
@@ -537,7 +537,7 @@
       "price": 91,
       "buyout": 91,
       "listed": 434,
-      "sold": 14673,
+      "sold": 14536,
       "trend": null,
       "vendor": 16,
       "fetched": true
@@ -554,7 +554,7 @@
       "price": 850,
       "buyout": 850,
       "listed": 566,
-      "sold": 413,
+      "sold": 409,
       "trend": -28.2,
       "vendor": 71,
       "fetched": true
@@ -568,7 +568,7 @@
       "price": 660,
       "buyout": 660,
       "listed": 1628,
-      "sold": 3541,
+      "sold": 3508,
       "trend": -3.6,
       "vendor": 14,
       "fetched": true
@@ -582,7 +582,7 @@
       "price": 640,
       "buyout": 640,
       "listed": 1230,
-      "sold": 3646,
+      "sold": 3612,
       "trend": -11.0,
       "vendor": 10,
       "fetched": true
@@ -596,7 +596,7 @@
       "price": 53,
       "buyout": 53,
       "listed": 3930,
-      "sold": 8628,
+      "sold": 8547,
       "trend": -9.4,
       "vendor": 5,
       "fetched": true
@@ -610,7 +610,7 @@
       "price": 260,
       "buyout": 260,
       "listed": 2191,
-      "sold": 3346,
+      "sold": 3315,
       "trend": -11.6,
       "vendor": 12,
       "fetched": true
@@ -652,8 +652,8 @@
       "url": "https://foreverecon.com/item/grilled-squid",
       "price": 350,
       "buyout": 350,
-      "listed": 1386,
-      "sold": 1386,
+      "listed": 1373,
+      "sold": 1373,
       "trend": null,
       "vendor": 8,
       "fetched": true
@@ -667,7 +667,7 @@
       "price": 98,
       "buyout": 98,
       "listed": 2050,
-      "sold": 1100,
+      "sold": 1090,
       "trend": -48.0,
       "vendor": 12,
       "fetched": true
@@ -681,7 +681,7 @@
       "price": 150,
       "buyout": 150,
       "listed": 1450,
-      "sold": 867,
+      "sold": 859,
       "trend": -25.1,
       "vendor": 125,
       "fetched": true
@@ -695,7 +695,7 @@
       "price": 170,
       "buyout": 170,
       "listed": 2420,
-      "sold": 9034,
+      "sold": 8949,
       "trend": -2.3,
       "vendor": 40,
       "fetched": true
@@ -709,7 +709,7 @@
       "price": 25,
       "buyout": 25,
       "listed": 1195,
-      "sold": 2685,
+      "sold": 2715,
       "trend": null,
       "vendor": 1,
       "fetched": true
@@ -723,7 +723,7 @@
       "price": 160,
       "buyout": 160,
       "listed": 7650,
-      "sold": 6899,
+      "sold": 6834,
       "trend": -11.4,
       "vendor": 125,
       "fetched": true

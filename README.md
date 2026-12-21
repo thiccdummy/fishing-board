@@ -1,16 +1,23 @@
-# Guild Fishing Board
+# Guild Profit Board
 
-A one-page fishing + cooking profit board for **World of Warcraft Forever**, built from the
-public numbers on [ForeverEcon](https://foreverecon.com/fishing) (prices originally from
-AHledger player scans).
+A two-tab profit board — **Fishing** and **Alchemy** — for **World of Warcraft Forever**, on the
+**US PvP Alliance** market, built from the public numbers on
+[ForeverEcon](https://foreverecon.com/) (prices originally from AHledger player scans).
+It was born as the guild's fishing board and grew a second trade: the Monarch's ledger now covers
+the fishing rod and the alchemy lab.
 
-Pearls are priced **per pearl**, not per cast — a pearl is a roll of the dice inside a clam, so it sits high on the board without being a reliable per-catch number.
+Pearls are priced **per pearl**, not per cast — a pearl is a roll of the dice inside a clam, so it
+sits high on the board without being a reliable per-catch number.
 
-It answers three questions for a guildmate:
+It answers five questions for a guildmate:
 
 1. **What do I fish?** — ranked by gold per catch, then by how much the market actually absorbs.
 2. **Where do I stand?** — the zone list carries the Alliance hub, the skill gate and the catches.
 3. **Do I cook it or sell it raw?** — including the cases where cooking *loses* money.
+4. **What do I brew?** — 54 flasks, potions, elixirs, transmutes and trade goods ranked by net
+   per craft and margin, with the colour of every reagent laid bare.
+5. **Craft or sell the mats?** — the Fate column checks whether crafting actually beats selling the
+   reagents, and warns when a recipe is rationed by a per-character cooldown.
 
 No frameworks, no build step, no accounts, no paid services.
 
@@ -22,17 +29,17 @@ No frameworks, no build step, no accounts, no paid services.
 python3 scripts/build_single.py
 ```
 
-That produces **`dist/guild-fishing-board.html`** — one 48 KB file with the CSS, JS and the
-current price snapshot baked in.
+That produces **`dist/guild-profit-board.html`** — one ~120 KB file with the CSS, JS and the
+current price snapshot baked in (both tabs).
 
 - It opens by **double-clicking**, in Chrome, Firefox, Edge, Safari, on phone or desktop.
 - No server, no internet, no `assets/` folder, no `localhost` link needed.
-- Attach it in Discord/DM, or send `dist/guild-fishing-board-site.zip` if a mail filter
+- Attach it in Discord/DM, or send `dist/guild-profit-board-site.zip` if a mail filter
   objects to `.html` attachments.
 
 A `localhost:8000` link will never work for anyone but you — that address means "this
 machine". For a clickable link you both can use, host it (Option A or B below); the single
-file is also published at `/guild-fishing-board.html` on the hosted site.
+file is also published at `/guild-profit-board.html` on the hosted site.
 
 ---
 
@@ -41,7 +48,7 @@ file is also published at `/guild-fishing-board.html` on the hosted site.
 ```bash
 cd fishing-board
 python3 -m http.server 8000
-# open http://localhost:8000
+# open http://localhost:8000  (Alchemy lives at #alchemy)
 ```
 
 Or just double-click `index.html` — it works from `file://` too, because the data is a
@@ -62,7 +69,7 @@ python3 scripts/refresh.py
 1. Create a **public** repo and push this folder:
    ```bash
    cd fishing-board
-   git init && git add . && git commit -m "fishing board"
+   git init && git add . && git commit -m "guild profit board"
    git branch -M main
    git remote add origin git@github.com:YOU/fishing-board.git
    git push -u origin main
@@ -93,7 +100,8 @@ print(d["generated_display"], d["market"])
 PY
 ```
 
-…or just use the **Copy shopping list** button on the board itself.
+…or just use the **Copy shopping list** button on the board itself (each tab copies its own
+visible list).
 
 ---
 
@@ -101,12 +109,15 @@ PY
 
 | File | What to change |
 |---|---|
-| `assets/config.js` | Guild name, market label, default auction cut, raid countdown |
-| `scripts/refresh.py` → `CATALOG` | Which items are tracked (add a `key`, `slug`, `name`, `kind`) |
-| `scripts/refresh.py` → `RECIPES` | Recipe inputs, and which ones are fish you catch yourself |
-| `scripts/refresh.py` → `ZONES` | Zone cards, Alliance hubs, catches |
+| `assets/config.js` | Guild name, title, tagline, market label, default auction cut, raid countdown |
+| `scripts/refresh.py` → `CATALOG` | Which fishing items are tracked (add a `key`, `slug`, `name`, `kind`) |
+| `scripts/refresh.py` → `RECIPES` | Fishing recipe inputs, and which ones are fish you catch yourself |
+| `scripts/refresh.py` → `ZONES` | Fishing zone cards, Alliance hubs, catches |
+| `scripts/alchemy_catalog.py` | Alchemy recipes, reagent quantities, yields (`makes`), categories, cooldowns |
 | `assets/style.css` | Colours |
 
+`scripts/refresh.py` scrapes every item in `CATALOG` and every item in `ALCHEMY_ITEMS`; the tab,
+filters and copy buttons in `assets/app.js` read whatever those catalogs produce.
 `assets/data.js` and `data/latest.json` are generated — don't hand-edit them.
 
 ---
@@ -115,9 +126,9 @@ PY
 
 `assets/og.png` is the 1200×630 card Discord shows when someone pastes the link. It is generated from `design/og-card.html` (kept out of the published site) and referenced by absolute URL in `index.html`.
 
-To change the card: edit `design/og-card.html`, open it in a browser at least 1200 px wide, take a full-page screenshot at 1200×630, save it over `assets/og.png`, then bump `?v=1` to `?v=2` in both `og:image` and `twitter:image`. Crawlers cache images by URL, so the bump is what makes them refetch.
+To change the card: edit `design/og-card.html`, open it in a browser, and capture the `#card` element at 1200×630 (the `.cap` overlay link exists so the element can be picked in a browser's element screenshot / accessibility tree). Save it over `assets/og.png`, then bump `?v=2` to `?v=3` in both `og:image` and `twitter:image`. Crawlers cache images by URL, so the bump is what makes them refetch.
 
-Discord also caches the whole embed per page URL. If the plain link is already sitting in a channel, paste it again with a query on the end (`…/fishing-board/?v=2`) to force a fresh preview.
+Discord also caches the whole embed per page URL. If the plain link is already sitting in a channel, paste it again with a query on the end (`…/fishing-board/?v=3`) to force a fresh preview.
 
 ---
 
@@ -125,13 +136,14 @@ Discord also caches the whole embed per page URL. If the plain link is already s
 
 | | |
 |---|---|
+| **Market** | **PvP Alliance US** (`fe_market=us-pvp-alliance`). ForeverEcon picks the market with a cookie; the scraper sends it on every item page and refuses to save a snapshot if the page does not render `Prices for PvP Alliance US`. |
 | **Refresh cadence** | Every 2 hours, on two independent paths that check their own work — no button to press (see "It looks after itself") |
 | **True real-time?** | No. ForeverEcon sends no `Access-Control-Allow-Origin`, so a browser cannot call it directly from your page. Every "live" dashboard built on it has to refresh server-side like this. |
 | **If they add CORS or an API later** | Swap `assets/data.js` for a `fetch()` in `app.js` and you get on-page freshness |
 | **GitHub gotcha** | Scheduled workflows pause after ~60 days with no commits. The timer commits a fresh snapshot every two hours, which keeps it awake |
-| **Politeness** | ~38 requests per run, 0.35 s apart, descriptive User-Agent, retries. `robots.txt` allows `/` and disallows `/api/` — this only reads `/item/*` pages |
-| **Failure behaviour** | A failed page keeps its last known price and is flagged; it never blanks the board |
-| **History** | Each run appends to `data/history.jsonl`, so you own a price time-series the source doesn't publish |
+| **Politeness** | ~133 requests per run (38 fishing + 95 alchemy item pages), 0.35 s apart, descriptive User-Agent, gzip, retries. `robots.txt` allows `/` and disallows `/api/` — this only reads public `/item/*` pages |
+| **Failure behaviour** | A failed page keeps its last known price and is flagged; it never blanks the board. If half the pages fail, or buyouts stop parsing, the run exits non-zero and keeps the last good snapshot |
+| **History** | Each run appends to `data/history.jsonl` (fishing + alchemy buyouts), so you own a price time-series the source doesn't publish |
 
 ### It looks after itself
 
@@ -169,17 +181,50 @@ Turning it off does not break the board — GitHub's schedule keeps refreshing o
 
 ## What the numbers mean (and don't)
 
-- **Net / unit** = cooked buyout − auction cut − spices/water you must buy. Your fishing time
+**Fishing**
+
+- **Fate** picks the best exit for each catch — raw to AH, raw to a vendor, cooked to AH, cooked
+  to vendor — and the chip says where the money comes from. (The column keeps its old name; the
+  Monarch is fond of it.)
+- **Net / unit** = that best exit − auction cut − spices/water you must buy. Your fishing time
   is not charged, because nobody can price it without drop rates.
 - **Vendor** = what an NPC vendor pays for one. No cut and no waiting, so it is the floor under
   every price here — and for junk fish it can beat the auction house after the cut.
-- **Market / day** = buyout × sold/day × (1 − cut). It is pooled across **every realm** in the
-  market, so it is a regional ceiling shared by all sellers — not your income.
-- **No gold-per-hour anywhere.** ForeverEcon explicitly refuses to publish expected value per
-  cast because drop rates don't exist publicly, and this board follows that rule.
 - **Zone loot and skill gates are original-game data**, carried over and not re-verified in
   Forever. Treat them as strong defaults, not gospel.
+
+**Alchemy**
+
+- **Mats cost** = each reagent's lowest buyout × the quantity one craft uses. Every reagent is
+  assumed bought on the AH; there is no "I farmed it myself" mode because that would hide the
+  opportunity cost.
+- **Net / craft** = best crafted exit (output lowest buyout × yield × (1 − cut), or output vendor
+  × yield) − mats cost. When a craft makes several units (Ghost Dye, Frost Oil, Shadow Oil ×2;
+  Transmute: Elemental Fire ×3) the whole batch is counted.
+- **Margin** = net / craft as a share of mats cost.
+- **Fate** compares crafting against simply selling the mat bundle (AH after cut, or vendor). If
+  selling the mats pays more, the board says so — and the verdict reads `SELL MATS`.
+- **FOREVER vs CLASSIC** — *Forever* recipes are datamined from the client by ForeverEcon (not an
+  official patch note); *Classic* recipes are original-game recipes listed as live in Forever.
+  Skill numbers shown are the original-game requirements.
+- **Cooldowns are per character** — read from ForeverEcon's `/cooldowns` page (client build
+  1.60.1.70938): 2 days on Arcanite and Legionite, 23 hours on the eight elemental transmutes,
+  1 hour on Iron → Gold and Mithril → Truesilver, 10 minutes on Elemental Fire. Profit is shown
+  **per craft**, never converted into a gold-per-day wage.
+- **Unpriced / retired recipes are left out.** `Major Healing Potion` is no longer craftable in
+  Forever (it moved to First Aid), so it is not in the catalog.
+
+**Both tabs**
+
+- **Market / day** = buyout × sold/day × (1 − cut). It is pooled across **every realm** in the
+  market, so it is a regional ceiling shared by all sellers — not your income.
+- **Volumes are pooled across realms** and are ForeverEcon's estimates, not your sales.
+- **No gold-per-hour anywhere.** ForeverEcon explicitly refuses to publish expected value per
+  cast because drop rates don't exist publicly, and this board follows that rule. Cooldown crafts
+  are deliberately not multiplied by daily cooldown counts.
 - **Medians are padded.** The board prices to the *lowest buyout*, which is what actually sells.
+- **Prices are a snapshot** taken from ForeverEcon's rounded display values, refreshed server-side
+  every 2 hours — not a live auction-house feed.
 
 ## Attribution
 

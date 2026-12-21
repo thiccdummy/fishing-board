@@ -2,7 +2,7 @@
 """
 Bundle the multi-file board into ONE self-contained .html file.
 
-Output: dist/guild-fishing-board.html
+Output: dist/guild-profit-board.html
 
 That file has the CSS, JS and the whole price snapshot inlined, so it works by
 double-clicking it on any machine with any browser, with no server, no network
@@ -23,8 +23,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
-OUT = DIST / "guild-fishing-board.html"
-ZIP = DIST / "guild-fishing-board-site.zip"
+OUT = DIST / "guild-profit-board.html"
+ZIP = DIST / "guild-profit-board-site.zip"
 LATEST = ROOT / "data" / "latest.json"
 
 # Zip entries carry mtimes, and deflate output varies with the zlib build (our
@@ -79,7 +79,7 @@ def main() -> int:
         pass
     html = html.replace(
         "</head>",
-        f'<meta name="generator" content="guild-fishing-board (single file, built {stamp})">\n</head>',
+        f'<meta name="generator" content="guild-profit-board (single file, built {stamp})">\n</head>',
     )
 
     DIST.mkdir(exist_ok=True)
@@ -93,13 +93,13 @@ def main() -> int:
         z.writestr(info, path.read_bytes())
 
     with zipfile.ZipFile(ZIP, "w", zipfile.ZIP_STORED) as z:
-        add(z, ROOT / "index.html", "fishing-board/index.html")
+        add(z, ROOT / "index.html", "profit-board/index.html")
         for f in sorted((ROOT / "assets").glob("*")):
             # og.png is only used by link previews; keep the editable zip small.
             if f.suffix == ".png":
                 continue
-            add(z, f, f"fishing-board/assets/{f.name}")
-        add(z, ROOT / "README.md", "fishing-board/README.md")
+            add(z, f, f"profit-board/assets/{f.name}")
+        add(z, ROOT / "README.md", "profit-board/README.md")
 
     kb = OUT.stat().st_size / 1024
     print(f"Wrote {OUT.relative_to(ROOT)}  ({kb:.0f} KB, self-contained)")

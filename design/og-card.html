@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Hench 4 Life — Open Graph card</title>
+<title>Hench 4 Life — Guild Profit Board — Open Graph card</title>
 <!--
   Source for assets/og.png. Not part of the published site.
   Capture the #card element at 1200x630 (see README → "Preview card").
@@ -29,6 +29,7 @@
   }
 
 
+  .cap { position: absolute; inset: 0; z-index: 5; }
   .top { display: flex; align-items: center; gap: 22px; }
   .mark { width: 78px; height: 78px; flex: 0 0 auto; filter: drop-shadow(0 0 26px rgba(255, 138, 31, .35)); }
   .mark .wing { fill: #ffb52e; }
@@ -92,6 +93,7 @@
   .chip.gold { background: linear-gradient(180deg, #ffc65a, #ffa41f); color: #1a1200; }
   .chip.green { background: #7fe0a0; color: #04200f; }
   .chip.red { background: #ff6f7d; color: #2b0508; }
+  .chip.cd { background: rgba(255, 138, 31, .14); color: #ffd0a1; border: 1px solid rgba(255, 138, 31, .5); }
 
   .bottom {
     display: flex;
@@ -103,18 +105,21 @@
     font-size: 18px;
     color: #b79bc8;
   }
-  .pills { display: flex; gap: 10px; }
+  .pills { display: flex; gap: 8px; flex-wrap: nowrap; }
   .pills span {
     border: 1px solid #3a2150;
     border-radius: 999px;
-    padding: 6px 14px;
+    padding: 6px 12px;
     background: rgba(23, 12, 32, .8);
+    font-size: 16px;
+    white-space: nowrap;
   }
-  .url { color: #ffb52e; font-weight: 650; letter-spacing: .3px; }
+  .url { color: #ffb52e; font-weight: 650; letter-spacing: .3px; white-space: nowrap; font-size: 17px; }
 </style>
 </head>
 <body>
 <div id="card">
+  <a class="cap" href="#card" aria-label="Hench 4 Life Guild Profit Board preview card"></a>
 
   <div class="top">
     <svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
@@ -127,25 +132,27 @@
     </svg>
     <div>
       <div class="guild">Hench 4 Life</div>
-      <div class="sub">The Monarch's fishing board</div>
+      <div class="sub">Guild Profit Board · The Monarch's fishing + alchemy ledger</div>
     </div>
   </div>
 
   <div class="mid">
-    <h2>Live WoW Forever prices.<br>What to catch, where,<br><span class="accent">and whether to cook it.</span></h2>
+    <h2>Live WoW Forever prices.<br>What to fish, what to brew,<br><span class="accent">and what to do with it.</span></h2>
 
     <div class="legend">
       <div class="row"><span class="chip gold">CORE</span><span>high value, durable demand</span></div>
       <div class="row"><span class="chip green">STRONG</span><span>good margin, thinner market</span></div>
-      <div class="row"><span class="chip red">AVOID</span><span>cooks for less than it sells</span></div>
+      <div class="row"><span class="chip red">AVOID</span><span>crafts for less than the mats</span></div>
+      <div class="row"><span class="chip cd">2d CD</span><span>transmutes are rationed per character</span></div>
     </div>
   </div>
 
   <div class="bottom">
     <div class="pills">
       <span>WoW Forever</span>
-      <span>Normal Alliance US</span>
-      <span>refreshed every 2 hours</span>
+      <span>PvP Alliance US</span>
+      <span>Fishing + Alchemy</span>
+      <span>every 2 hours</span>
     </div>
     <div class="url">thiccdummy.github.io/fishing-board</div>
   </div>

@@ -65,7 +65,7 @@ jobs:
           mkdir -p _site
           cp index.html _site/
           cp -r assets _site/assets
-          cp dist/guild-fishing-board.html _site/
+          cp dist/guild-profit-board.html _site/
           # GitHub Pages caches assets for 10 minutes, which can pair a new
           # index.html with an old stylesheet. Version the URLs per deploy.
           sed -E -i "s#assets/(style\.css|config\.js|data\.js|app\.js)#assets/\1?v=${GITHUB_RUN_ID}#g" _site/index.html

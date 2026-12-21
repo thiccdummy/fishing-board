@@ -3,26 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hench 4 Life — Fishing Board | WoW Forever</title>
-<meta name="description" content="Hench 4 Life: the Monarch's fishing and cooking profit board for World of Warcraft Forever, built from ForeverEcon price scans.">
+<title>Hench 4 Life — Guild Profit Board | WoW Forever</title>
+<meta name="description" content="Hench 4 Life: the Monarch's fishing and alchemy profit board for World of Warcraft Forever (US PvP Alliance), built from ForeverEcon price scans.">
 <meta name="theme-color" content="#0b0611">
 
 <!-- Link previews (Discord, Slack, iMessage). Absolute URLs are required.
      Bump ?v= on og:image whenever assets/og.png changes so crawlers refetch it. -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Hench 4 Life">
-<meta property="og:title" content="Hench 4 Life — Fishing Board">
-<meta property="og:description" content="Live WoW Forever fishing + cooking prices: what to catch, where, and whether to cook it. Refreshed every 2 hours.">
+<meta property="og:title" content="Hench 4 Life — Guild Profit Board">
+<meta property="og:description" content="Live WoW Forever PvP Alliance prices: what to fish, what to brew, and where the margin is. Refreshed every 2 hours.">
 <meta property="og:url" content="https://thiccdummy.github.io/fishing-board/">
-<meta property="og:image" content="https://thiccdummy.github.io/fishing-board/assets/og.png?v=1">
+<meta property="og:image" content="https://thiccdummy.github.io/fishing-board/assets/og.png?v=2">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Hench 4 Life — the Monarch's fishing board for WoW Forever">
+<meta property="og:image:alt" content="Hench 4 Life — the Monarch's Guild Profit Board for WoW Forever">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Hench 4 Life — Fishing Board">
-<meta name="twitter:description" content="Live WoW Forever fishing + cooking prices: what to catch, where, and whether to cook it.">
-<meta name="twitter:image" content="https://thiccdummy.github.io/fishing-board/assets/og.png?v=1">
+<meta name="twitter:title" content="Hench 4 Life — Guild Profit Board">
+<meta name="twitter:description" content="Live WoW Forever PvP Alliance prices: what to fish, what to brew, and where the margin is.">
+<meta name="twitter:image" content="https://thiccdummy.github.io/fishing-board/assets/og.png?v=2">
 
 <link rel="stylesheet" href="assets/style.css">
 </head>
@@ -39,13 +39,13 @@
       <path class="antenna" d="M31 23c-1-5-4-8-7-9M33 23c1-5 4-8 7-9"/>
     </svg>
     <div>
-      <h1 id="boardTitle">Hench 4 Life</h1>
-      <p class="sub" id="guildTag">The Monarch's fishing board · WoW Forever</p>
+      <h1 id="boardTitle">Guild Profit Board</h1>
+      <p class="sub" id="guildTag">Hench 4 Life · The Monarch's profit board · WoW Forever</p>
     </div>
     <span class="pulse" id="pulse" title="Data loaded"></span>
   </div>
   <div class="meta">
-    <strong id="marketLabel">Normal Alliance US</strong>
+    <strong id="marketLabel">PvP Alliance US</strong>
     <span id="stamp">loading…</span>
   </div>
 </header>
@@ -53,106 +53,216 @@
 <div id="staleBanner" class="banner hidden"></div>
 
 <main>
-  <section class="kpis" id="kpis"></section>
+  <nav class="tabs" role="tablist" aria-label="Board sections">
+    <button class="tab active" id="tabFishing" role="tab" aria-selected="true" aria-controls="panel-fishing" type="button">
+      <span class="tab-glyph" aria-hidden="true">&#9875;</span> Fishing
+    </button>
+    <button class="tab" id="tabAlchemy" role="tab" aria-selected="false" aria-controls="panel-alchemy" type="button">
+      <span class="tab-glyph" aria-hidden="true">&#9879;</span> Alchemy
+    </button>
+  </nav>
 
-  <section class="controls" aria-label="Board controls">
-    <label>
-      <span>Assumption</span>
-      <select id="mode">
-        <option value="catch">I catch the fish</option>
-        <option value="buy">I buy the materials</option>
-      </select>
-    </label>
-    <label>
-      <span>Auction house</span>
-      <select id="cut">
-        <option value="5">Capital city (5% cut)</option>
-        <option value="15">Goblin house (15% cut)</option>
-      </select>
-    </label>
-    <label>
-      <span>Zone</span>
-      <select id="zone"><option value="">All zones</option></select>
-    </label>
-    <label>
-      <span>Sort by</span>
-      <select id="sort">
-        <option value="net">Gold per catch</option>
-        <option value="pool">Market size / day</option>
-        <option value="sold">Sold per day</option>
-        <option value="name">Name</option>
-      </select>
-    </label>
-    <label>
-      <span>Search</span>
-      <input id="search" type="search" placeholder="lobster, pearl, Tanaris…" autocomplete="off">
-    </label>
-    <label class="check">
-      <input id="hideIlliquid" type="checkbox" checked>
-      <span>Hide illiquid (&lt;25 sold/day)</span>
-    </label>
-    <button id="copyList" class="btn" type="button">Copy shopping list</button>
-  </section>
+  <!-- ============================== FISHING ============================== -->
+  <div id="panel-fishing" role="tabpanel" aria-labelledby="tabFishing">
+    <section class="kpis" id="kpis"></section>
 
-  <p class="hint" id="modeHint"></p>
+    <section class="controls" aria-label="Fishing controls">
+      <label>
+        <span>Assumption</span>
+        <select id="mode">
+          <option value="catch">I catch the fish</option>
+          <option value="buy">I buy the materials</option>
+        </select>
+      </label>
+      <label>
+        <span>Auction house</span>
+        <select id="cut">
+          <option value="5">Capital city (5% cut)</option>
+          <option value="15">Goblin house (15% cut)</option>
+        </select>
+      </label>
+      <label>
+        <span>Zone</span>
+        <select id="zone"><option value="">All zones</option></select>
+      </label>
+      <label>
+        <span>Sort by</span>
+        <select id="sort">
+          <option value="net">Gold per catch</option>
+          <option value="pool">Market size / day</option>
+          <option value="sold">Sold per day</option>
+          <option value="name">Name</option>
+        </select>
+      </label>
+      <label>
+        <span>Search</span>
+        <input id="search" type="search" placeholder="lobster, pearl, Tanaris…" autocomplete="off">
+      </label>
+      <label class="check">
+        <input id="hideIlliquid" type="checkbox" checked>
+        <span>Hide illiquid (&lt;25 sold/day)</span>
+      </label>
+      <button id="copyList" class="btn" type="button">Copy shopping list</button>
+    </section>
 
-  <section class="panel">
-    <div class="panel-head">
-      <h2>What to fish, and what to do with it</h2>
-      <span class="count" id="rowCount"></span>
-    </div>
-    <div class="table-wrap">
-      <table id="plays">
-        <thead>
-          <tr>
-            <th class="l">Catch</th>
-            <th class="l">Where (Alliance side)</th>
-            <th class="r">Skill</th>
-            <th class="r">Raw</th>
-            <th class="r" title="What a vendor pays per unit (client data, no auction cut)">Vendor</th>
-            <th class="l" title="Best exit for this catch, and where it sells — AH or vendor">Fate</th>
-            <th class="r">Cooked</th>
-            <th class="r">Net / unit</th>
-            <th class="r">Sold / day</th>
-            <th class="r">Market / day</th>
-            <th class="l">Verdict</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-    </div>
-    <p class="fineprint">
-      Fate picks the best exit for each catch — sell it raw, vendor it, or cook one of the tracked
-      recipes — and the chip says where the money comes from (<b>AH</b> = auction house,
-      <b>VENDOR</b> = NPC; vendors pay no cut and never miss a sale). Net / unit is that best exit,
-      after the auction cut and after any spices or water you must buy.
-      Market / day is <em>buyout × sold/day × (1 − cut)</em>, pooled across every realm in the
-      market — a ceiling for the whole region, not your income. Prices are a snapshot, not a live feed.
-    </p>
-  </section>
+    <p class="hint" id="modeHint"></p>
 
-  <section class="panel">
-    <div class="panel-head">
-      <h2>Where to stand</h2>
-      <button class="btn ghost" id="toggleZones" type="button">Show all zones</button>
-    </div>
-    <div class="zones" id="zones"></div>
-  </section>
+    <section class="panel">
+      <div class="panel-head">
+        <h2>What to fish, and what to do with it</h2>
+        <span class="count" id="rowCount"></span>
+      </div>
+      <div class="table-wrap">
+        <table id="plays">
+          <thead>
+            <tr>
+              <th class="l">Catch</th>
+              <th class="l">Where (PvP Alliance)</th>
+              <th class="r">Skill</th>
+              <th class="r">Raw</th>
+              <th class="r" title="What a vendor pays per unit (client data, no auction cut)">Vendor</th>
+              <th class="l" title="Best exit for this catch, and where it sells — AH or vendor">Fate</th>
+              <th class="r">Cooked</th>
+              <th class="r">Net / unit</th>
+              <th class="r">Sold / day</th>
+              <th class="r">Market / day</th>
+              <th class="l">Verdict</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="fineprint">
+        Fate picks the best exit for each catch — sell it raw, vendor it, or cook one of the tracked
+        recipes — and the chip says where the money comes from (<b>AH</b> = auction house,
+        <b>VENDOR</b> = NPC; vendors pay no cut and never miss a sale). Net / unit is that best exit,
+        after the auction cut and after any spices or water you must buy.
+        Market / day is <em>buyout × sold/day × (1 − cut)</em>, pooled across every realm in the
+        PvP Alliance market — a ceiling for the whole region, not your income. Prices are a snapshot,
+        not a live feed.
+      </p>
+    </section>
 
-  <section class="panel">
-    <div class="panel-head"><h2>Traps worth knowing</h2></div>
-    <ul class="traps" id="traps"></ul>
-  </section>
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Where to stand</h2>
+        <button class="btn ghost" id="toggleZones" type="button">Show all zones</button>
+      </div>
+      <div class="zones" id="zones"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Traps worth knowing</h2></div>
+      <ul class="traps" id="traps"></ul>
+    </section>
+  </div>
+
+  <!-- ============================== ALCHEMY ============================== -->
+  <div id="panel-alchemy" role="tabpanel" aria-labelledby="tabAlchemy" class="hidden">
+    <section class="kpis" id="aKpis"></section>
+
+    <section class="controls" aria-label="Alchemy controls">
+      <label>
+        <span>Category</span>
+        <select id="aCat">
+          <option value="">Everything</option>
+          <option value="flask">Flasks</option>
+          <option value="elixir">Potions &amp; elixirs</option>
+          <option value="transmute">Transmutes</option>
+          <option value="goods">Trade goods</option>
+        </select>
+      </label>
+      <label>
+        <span>Auction house</span>
+        <select id="aCut">
+          <option value="5">Capital city (5% cut)</option>
+          <option value="15">Goblin house (15% cut)</option>
+        </select>
+      </label>
+      <label>
+        <span>Sort by</span>
+        <select id="aSort">
+          <option value="net">Net per craft</option>
+          <option value="margin">Margin %</option>
+          <option value="sold">Sold per day</option>
+          <option value="pool">Market size / day</option>
+          <option value="cost">Cheapest mats first</option>
+          <option value="name">Name</option>
+        </select>
+      </label>
+      <label>
+        <span>Search</span>
+        <input id="aSearch" type="search" placeholder="flask, arcanite, dreamfoil…" autocomplete="off">
+      </label>
+      <label class="check">
+        <input id="aHideIlliquid" type="checkbox" checked>
+        <span>Hide illiquid (&lt;25 sold/day)</span>
+      </label>
+      <button id="aCopyList" class="btn" type="button">Copy shopping list</button>
+    </section>
+
+    <p class="hint" id="aHint"></p>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>What to brew, and what to do with it</h2>
+        <span class="count" id="aRowCount"></span>
+      </div>
+      <div class="table-wrap">
+        <table id="alchPlays">
+          <thead>
+            <tr>
+              <th class="l">Recipe</th>
+              <th class="l">Materials (per craft)</th>
+              <th class="r" title="Sum of each reagent's lowest buyout × quantity">Mats cost</th>
+              <th class="r" title="Lowest buyout of the output, per unit">Output</th>
+              <th class="r" title="What a vendor pays per unit (client data, no auction cut)">Vendor</th>
+              <th class="l" title="Craft and sell, or sell the mats — and where the money comes from">Fate</th>
+              <th class="r" title="Best crafted exit minus mats cost, after the auction cut">Net / craft</th>
+              <th class="r" title="Net / craft as a share of mats cost">Margin</th>
+              <th class="r">Sold / day</th>
+              <th class="r">Market / day</th>
+              <th class="l">Verdict</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="fineprint">
+        Every recipe assumes you buy each reagent at its lowest buyout. <b>Net / craft</b> is the best
+        crafted exit — sell the output on the AH after the cut, or vendor it — minus what the mats cost;
+        when one craft makes several units, the whole batch is counted. <b>Fate</b> checks whether
+        crafting beats simply selling the mats on the AH (after the cut) or to a vendor; if it does not,
+        the board tells you to sell the mats. <b>FOREVER</b> recipes are datamined client data via
+        ForeverEcon, not patch notes. Cooldowns are per character: profit is per craft, not a daily wage.
+        Market / day is <em>output buyout × sold/day × (1 − cut)</em>, pooled across the region.
+      </p>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Reagents the guild leans on</h2>
+      </div>
+      <div class="zones" id="pantry"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Traps worth knowing</h2></div>
+      <ul class="traps" id="aTraps"></ul>
+    </section>
+  </div>
 
   <footer>
     <p>
       Built for a guild, from public numbers on
-      <a href="https://foreverecon.com/fishing" target="_blank" rel="noopener">ForeverEcon</a>,
-      whose prices come from AHledger player scans. Unofficial, unaffiliated with Blizzard.
+      <a href="https://foreverecon.com/" target="_blank" rel="noopener">ForeverEcon</a>,
+      whose prices come from AHledger player scans for the US PvP Alliance market. Unofficial,
+      unaffiliated with Blizzard.
     </p>
     <p>
-      Zone loot and skill requirements are original-game data, not re-verified in Forever.
-      No drop rates are published anywhere, so this board never invents gold-per-hour.
+      Fishing zone loot and classic skill requirements are original-game data, not re-verified in
+      Forever; Forever alchemy recipes are datamined. No drop rates are published anywhere, so this
+      board never invents gold-per-hour.
     </p>
     <p class="motto">Henchmen, not minions.</p>
     <p id="buildInfo"></p>

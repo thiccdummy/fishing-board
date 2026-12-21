@@ -4,12 +4,22 @@ Refresh ForeverEcon prices into assets/data.js
 
 Reads the public item pages on foreverecon.com (robots.txt allows /), pulls the
 same five numbers the site shows -- current price, lowest buyout, listed depth,
-estimated sold/day and the 7-day trend -- and rewrites assets/data.js.
+estimated sold/day, 7-day trend and vendor price -- for the fishing catalog and
+the alchemy catalog, and rewrites assets/data.js.
+
+Market
+------
+Every request carries the `fe_market=us-pvp-alliance` cookie, which is how the
+public pages render the US PvP Alliance market ("Prices for PvP Alliance US").
+The scraper checks that label on every page and refuses to save data if the
+site ever stops honouring it, so the board can never silently mix markets.
 
 Design notes
 ------------
 * No third-party packages. GitHub Actions has Python preinstalled.
-* Only ~40 requests per run, with a delay, a descriptive UA and retries.
+* ~135 requests per run (38 fishing + 95 alchemy items), with a delay, a
+  descriptive UA, gzip and retries. If half the pages fail, or buyouts stop
+  parsing, the run exits non-zero and keeps the last good snapshot.
 * A failed page never blanks the board: the previous value is kept from
   data/latest.json, and the item is flagged as stale.
 * Every run appends one line to data/history.jsonl so you build your own trend.
@@ -23,6 +33,7 @@ Usage
 from __future__ import annotations
 
 import argparse
+import gzip
 import html as html_mod
 import json
 import re
@@ -30,10 +41,17 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import zlib
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from alchemy_catalog import ALCHEMY_ITEMS, ALCHEMY_RECIPES  # noqa: E402
+
+ROOT = SCRIPT_DIR.parent
 DATA_DIR = ROOT / "data"
 HISTORY = DATA_DIR / "history.jsonl"
 CACHE = DATA_DIR / "latest.json"
@@ -41,12 +59,23 @@ OUT_JS = ROOT / "assets" / "data.js"
 CONFIG = ROOT / "assets" / "config.js"
 
 BASE = "https://foreverecon.com"
+MARKET_ID = "us-pvp-alliance"
+MARKET = "PvP Alliance US"          # how ForeverEcon labels this market
+COOKIE = f"fe_market={MARKET_ID}"
 UA = (
-    "GuildFishingBoard/1.0 (personal guild dashboard; "
-    "reads ~40 public pages every 2h; contact: set-your-email-here)"
+    "GuildProfitBoard/2.0 (personal guild dashboard; "
+    "reads ~135 public pages every 2h; contact: set-your-email-here)"
 )
 DELAY = 0.35
 TIMEOUT = 25
+
+ALCHEMY_CATS = {
+    "flask": "Flasks",
+    "elixir": "Potions & elixirs",
+    "transmute": "Transmutes",
+    "goods": "Trade goods",
+}
+COOLDOWN_SOURCE = "ForeverEcon /cooldowns, client build 1.60.1.70938"
 
 # --------------------------------------------------------------------------
 # Catalog.  slug = the /item/<slug> path on foreverecon.com.
@@ -214,6 +243,8 @@ def fetch(url: str) -> str:
         "User-Agent": UA,
         "Accept": "text/html,application/xhtml+xml",
         "Accept-Language": "en-US,en;q=0.9",
+        "Accept-Encoding": "gzip, deflate",
+        "Cookie": COOKIE,
     })
     last = None
     for attempt in range(3):
@@ -221,7 +252,13 @@ def fetch(url: str) -> str:
             with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
                 if r.status != 200:
                     raise urllib.error.HTTPError(url, r.status, "bad status", r.headers, None)
-                return r.read().decode("utf-8", "replace")
+                enc = (r.headers.get("Content-Encoding") or "").lower()
+                body = r.read()
+                if "gzip" in enc:
+                    body = gzip.decompress(body)
+                elif "deflate" in enc:
+                    body = zlib.decompress(body)
+                return body.decode("utf-8", "replace")
         except Exception as exc:                      # noqa: BLE001
             last = exc
             time.sleep(1.5 * (attempt + 1))
@@ -254,6 +291,24 @@ def parse_money(text: str):
     return int(round(g * 10000 + s * 100 + c))
 
 
+def parse_count(text: str):
+    """'4,717' / '11.0K' / '1.2M' -> int. None if not a count."""
+    m = re.match(r"^(\d+(?:\.\d+)?)\s*([KkMm]?)$", text.strip().replace(",", ""))
+    if not m:
+        return None
+    mult = {"k": 1000, "m": 1_000_000}.get(m.group(2).lower(), 1)
+    return int(round(float(m.group(1)) * mult))
+
+
+def parse_name(page: str):
+    """Item name from the page's <h1> (e.g. 'Darkclaw Lobster')."""
+    m = re.search(r"<h1[^>]*>([\s\S]*?)</h1>", page)
+    if not m:
+        return None
+    name = html_mod.unescape(re.sub(r"<[^>]+>", " ", m.group(1)))
+    return re.sub(r"\s+", " ", name).strip() or None
+
+
 def find_value(lines: list[str], label: str, kind: str = "text"):
     """Return the value rendered just after `label`.
 
@@ -278,9 +333,9 @@ def find_value(lines: list[str], label: str, kind: str = "text"):
                 if best is not None:
                     return best[1]
             elif kind == "int":
-                m = re.match(r"^([\d,]+)$", cand)
-                if m:
-                    return int(m.group(1).replace(",", ""))
+                got = parse_count(cand)
+                if got is not None:
+                    return got
             elif kind == "pct":
                 m = re.match(r"^(-?\d+(?:\.\d+)?)\s*%$", cand)
                 if m:
@@ -292,9 +347,23 @@ def find_value(lines: list[str], label: str, kind: str = "text"):
     return None
 
 
+def market_ok(lines: list[str]) -> bool:
+    """True when the page says 'Prices for' followed by our market's label."""
+    for i, ln in enumerate(lines):
+        if ln == "Prices for" and i + 1 < len(lines) and lines[i + 1] == MARKET:
+            return True
+    return False
+
+
 def scrape(slug: str) -> dict:
-    lines = to_lines(fetch(f"{BASE}/item/{slug}"))
+    page = fetch(f"{BASE}/item/{slug}")
+    lines = to_lines(page)
+    # The market is chosen with a cookie. If the page ignores it we would be
+    # storing another market's prices under our label — fail loudly instead.
+    if not market_ok(lines):
+        raise ValueError(f"market mismatch: page did not render {MARKET!r}")
     return {
+        "name": parse_name(page),
         "price": find_value(lines, "Current price", "money"),
         "buyout": find_value(lines, "Lowest buyout", "money"),
         "listed": find_value(lines, "Listed", "int"),
@@ -315,6 +384,22 @@ def load_cache() -> dict:
         except json.JSONDecodeError:
             pass
     return {"items": {}, "runs": []}
+
+
+def alchemy_recipe_rows() -> list[dict]:
+    """Recipe catalog as shipped in data.js (URLs + makes + mats)."""
+    return [{
+        "key": r["key"],
+        "name": r["name"],
+        "cat": r["cat"],
+        "classic": bool(r["classic"]),
+        "skill": r["skill"],
+        "cooldown": r["cooldown"],
+        "output": r["output"],
+        "makes": int(r.get("makes", 1)),
+        "mats": [[k, q] for k, q in r["mats"]],
+        "recipeUrl": f"{BASE}/recipe/{r['recipe']}",
+    } for r in ALCHEMY_RECIPES]
 
 
 def main() -> int:
@@ -340,65 +425,103 @@ def main() -> int:
                 return 0
 
     prev = cache.get("items", {})
+    prev_alch = (cache.get("alchemy") or {}).get("items", {})
     items: dict[str, dict] = {}
+    alch_items: dict[str, dict] = {}
     failures = 0
+    total = len(CATALOG) + len(ALCHEMY_ITEMS)
+
+    def fetch_row(idx: int, key: str, slug: str, row: dict, prev_map: dict) -> dict:
+        nonlocal failures
+        row = dict(row)
+        fallback = row.get("name") or slug
+        try:
+            got = scrape(slug)
+            price_ok = isinstance(got["price"], (int, float))
+            row.update(got)
+            if not row.get("name"):
+                row["name"] = fallback
+            if not price_ok and key in prev_map and isinstance(prev_map[key].get("price"), (int, float)):
+                row["price"] = prev_map[key].get("price")
+                row["price_carried"] = True
+            row["fetched"] = True
+            if not isinstance(row.get("vendor"), (int, float)) and \
+                    isinstance(prev_map.get(key, {}).get("vendor"), (int, float)):
+                row["vendor"] = prev_map[key]["vendor"]
+            flag = "" if price_ok else "  (no price listed)"
+            print(f"[{idx:3}/{total}] {row['name']:<32} "
+                  f"price={row['price']} buyout={row['buyout']} sold={row['sold']} "
+                  f"vendor={row.get('vendor')}{flag}")
+        except Exception as exc:                       # noqa: BLE001
+            failures += 1
+            print(f"[{idx:3}/{total}] {fallback:<32} FAILED: {exc}", file=sys.stderr)
+            row["fetched"] = False
+            if key in prev_map:
+                row.update({k: prev_map[key].get(k) for k in
+                            ("price", "buyout", "listed", "sold", "trend", "vendor")})
+                row["price_carried"] = True
+        return row
 
     for idx, item in enumerate(CATALOG, 1):
         key, slug = item["key"], item["slug"]
         row = {k: v for k, v in item.items() if k not in {"slug"}}
         row["slug"] = slug
         row["url"] = f"{BASE}/item/{slug}"
-        try:
-            got = scrape(slug)
-            price_ok = isinstance(got["price"], (int, float))
-            row.update(got)
-            if not price_ok and key in prev and isinstance(prev[key].get("price"), (int, float)):
-                row["price"] = prev[key].get("price")
-                row["price_carried"] = True
-            row["fetched"] = True
-            if not isinstance(row.get("vendor"), (int, float)) and \
-                    isinstance(prev.get(key, {}).get("vendor"), (int, float)):
-                row["vendor"] = prev[key]["vendor"]
-            flag = "" if price_ok else "  (no price listed)"
-            print(f"[{idx:2}/{len(CATALOG)}] {row['name']:<28} "
-                  f"price={row['price']} buyout={row['buyout']} sold={row['sold']} "
-                  f"vendor={row.get('vendor')}{flag}")
-        except Exception as exc:                       # noqa: BLE001
-            failures += 1
-            print(f"[{idx:2}/{len(CATALOG)}] {item['name']:<28} FAILED: {exc}", file=sys.stderr)
-            row["fetched"] = False
-            if key in prev:
-                row.update({k: prev[key].get(k) for k in
-                            ("price", "buyout", "listed", "sold", "trend", "vendor")})
-                row["price_carried"] = True
-        items[key] = row
+        items[key] = fetch_row(idx, key, slug, row, prev)
+        time.sleep(DELAY)
+
+    for idx, item in enumerate(ALCHEMY_ITEMS, 1):
+        slug = item["slug"]
+        row = {"slug": slug, "name": item["name"], "url": f"{BASE}/item/{slug}"}
+        alch_items[slug] = fetch_row(len(CATALOG) + idx, slug, slug, row, prev_alch)
         time.sleep(DELAY)
 
     # If the source changes its markup, every buyout can vanish while individual
     # fetches still "succeed". That is how the board went blank once: fail loudly
     # and keep the last good snapshot instead of committing a price-less board.
     priced_buyouts = sum(1 for v in items.values() if isinstance(v.get("buyout"), (int, float)))
-    if priced_buyouts < len(CATALOG) * 0.5 and not args.dry_run:
-        print(f"error: only {priced_buyouts}/{len(CATALOG)} items have a lowest buyout. "
-              f"The source layout probably changed — refusing to overwrite good data.",
-              file=sys.stderr)
-        return 2
+    alch_buyouts = sum(1 for v in alch_items.values() if isinstance(v.get("buyout"), (int, float)))
+    if not args.dry_run:
+        if priced_buyouts < len(CATALOG) * 0.5 or alch_buyouts < len(ALCHEMY_ITEMS) * 0.5:
+            print(f"error: only {priced_buyouts}/{len(CATALOG)} fishing and "
+                  f"{alch_buyouts}/{len(ALCHEMY_ITEMS)} alchemy items have a lowest buyout. "
+                  f"The source layout probably changed — refusing to overwrite good data.",
+                  file=sys.stderr)
+            return 2
+        if failures > total * 0.5:
+            print(f"error: {failures}/{total} item pages failed to fetch — "
+                  f"refusing to overwrite good data with a mostly-stale snapshot.",
+                  file=sys.stderr)
+            return 2
 
     now = datetime.now(timezone.utc)
+    alchemy_recipes = alchemy_recipe_rows()
     payload = {
         "generated": now.isoformat(timespec="seconds"),
         "generated_display": now.strftime("%b %d, %Y %H:%M UTC"),
-        "market": "Normal Alliance US",
+        "market": MARKET,
+        "market_id": MARKET_ID,
         "source": BASE,
-        "source_note": "Prices from AHledger player scans via ForeverEcon. Unofficial.",
+        "source_note": (
+            "Prices from AHledger player scans via ForeverEcon, "
+            "US PvP Alliance market. Unofficial."
+        ),
         "failures": failures,
         "items": items,
         "recipes": RECIPES,
         "zones": ZONES,
+        "alchemy": {
+            "items": alch_items,
+            "recipes": alchemy_recipes,
+            "categories": ALCHEMY_CATS,
+            "cooldown_source": COOLDOWN_SOURCE,
+            "failures": sum(1 for v in alch_items.values() if not v.get("fetched")),
+        },
     }
 
     if args.dry_run:
-        print(json.dumps(payload["items"], indent=2)[:2000])
+        print(json.dumps({"items": payload["items"],
+                          "alchemy": payload["alchemy"]["items"]}, indent=2)[:3000])
         return 0
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -413,11 +536,17 @@ def main() -> int:
     )
 
     snap = {k: v.get("buyout") for k, v in items.items() if isinstance(v.get("buyout"), (int, float))}
+    alch_snap = {k: v.get("buyout") for k, v in alch_items.items()
+                 if isinstance(v.get("buyout"), (int, float))}
     with HISTORY.open("a") as fh:
-        fh.write(json.dumps({"ts": payload["generated"], "buyout": snap}) + "\n")
+        fh.write(json.dumps({"ts": payload["generated"], "buyout": snap,
+                             "alchemy": alch_snap}) + "\n")
 
     priced = sum(1 for v in items.values() if isinstance(v.get("price"), (int, float)))
-    print(f"\nWrote {OUT_JS.relative_to(ROOT)}  ({priced}/{len(items)} items priced, {failures} fetch failures)")
+    alch_priced = sum(1 for v in alch_items.values() if isinstance(v.get("price"), (int, float)))
+    print(f"\nWrote {OUT_JS.relative_to(ROOT)}  "
+          f"({priced}/{len(items)} fishing + {alch_priced}/{len(alch_items)} alchemy items priced, "
+          f"{failures} fetch failures)")
     return 0
 
 

@@ -14,8 +14,8 @@
 #
 set -uo pipefail
 
-REPO="thiccdummy/fishing-board"
-SITE="https://thiccdummy.github.io/fishing-board"
+REPO="thiccdummy/guild-profit-board"
+SITE="https://thiccdummy.github.io/guild-profit-board"
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/hench4life"
 LOG="$STATE/refresh.log"
 MAX_LOG=$((1024 * 1024))

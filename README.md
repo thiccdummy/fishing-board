@@ -46,7 +46,7 @@ file is also published at `/guild-profit-board.html` on the hosted site.
 ## Run it right now
 
 ```bash
-cd fishing-board
+cd guild-profit-board
 python3 -m http.server 8000
 # open http://localhost:8000  (Alchemy lives at #alchemy)
 ```
@@ -68,16 +68,16 @@ python3 scripts/refresh.py
 
 1. Create a **public** repo and push this folder:
    ```bash
-   cd fishing-board
+   cd guild-profit-board
    git init && git add . && git commit -m "guild profit board"
    git branch -M main
-   git remote add origin git@github.com:YOU/fishing-board.git
+   git remote add origin git@github.com:YOU/guild-profit-board.git
    git push -u origin main
    ```
 2. Repo **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 3. Repo **Settings → Actions → General → Workflow permissions: Read and write**.
 4. Open the **Actions** tab → *Refresh prices* → **Run workflow** once.
-5. Your board is at `https://YOU.github.io/fishing-board/`.
+5. Your board is at `https://YOU.github.io/guild-profit-board/`.
 
 From then on, `.github/workflows/refresh.yml` refreshes every 2 hours and redeploys.
 Cost: **$0** — scheduled Actions and Pages hosting are free for public repos.
@@ -126,9 +126,9 @@ filters and copy buttons in `assets/app.js` read whatever those catalogs produce
 
 `assets/og.png` is the 1200×630 card Discord shows when someone pastes the link. It is generated from `design/og-card.html` (kept out of the published site) and referenced by absolute URL in `index.html`.
 
-To change the card: edit `design/og-card.html`, open it in a browser, and capture the `#card` element at 1200×630 (the `.cap` overlay link exists so the element can be picked in a browser's element screenshot / accessibility tree). Save it over `assets/og.png`, then bump `?v=2` to `?v=3` in both `og:image` and `twitter:image`. Crawlers cache images by URL, so the bump is what makes them refetch.
+To change the card: edit `design/og-card.html`, open it in a browser, and capture the `#card` element at 1200×630 (the `.cap` overlay link exists so the element can be picked in a browser's element screenshot / accessibility tree). Save it over `assets/og.png`, then bump `?v=3` to `?v=4` in both `og:image` and `twitter:image`. Crawlers cache images by URL, so the bump is what makes them refetch.
 
-Discord also caches the whole embed per page URL. If the plain link is already sitting in a channel, paste it again with a query on the end (`…/fishing-board/?v=3`) to force a fresh preview.
+Discord also caches the whole embed per page URL. If the plain link is already sitting in a channel, paste it again with a query on the end (`…/guild-profit-board/?v=3`) to force a fresh preview.
 
 ---
 

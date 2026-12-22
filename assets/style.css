@@ -309,6 +309,29 @@ thead th {
   white-space: nowrap;
 }
 
+thead th .th-sort {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+thead th.r .th-sort { justify-content: flex-end; }
+thead th .th-sort:hover { color: var(--gold); }
+thead th .th-sort:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 3px; }
+thead th.sorted { color: #ffd58a; }
+thead th .sort-ind { display: inline-block; min-width: 8px; font-size: 9px; line-height: 1; color: var(--gold); }
+
 tbody td {
   padding: 10px 11px;
   border-bottom: 1px solid #271538;

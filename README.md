@@ -122,7 +122,8 @@ visible list).
 
 `scripts/refresh.py` scrapes every item in `CATALOG`, `ALCHEMY_ITEMS` and `COOKING_ITEMS`; slugs
 shared between catalogs are fetched once and reused. The tabs, filters and copy buttons in
-`assets/app.js` read whatever those catalogs produce.
+`assets/app.js` read whatever those catalogs produce. Click any column header to sort by that
+column; click it again to flip the direction. Blank or unpriced cells always stay at the bottom.
 `assets/data.js` and `data/latest.json` are generated — don't hand-edit them.
 
 ---

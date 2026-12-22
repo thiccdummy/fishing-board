@@ -91,10 +91,17 @@
       <label>
         <span>Sort by</span>
         <select id="sort">
-          <option value="net">Gold per catch</option>
-          <option value="pool">Market size / day</option>
-          <option value="sold">Sold per day</option>
-          <option value="name">Name</option>
+          <option value="net">Net / unit (gold per catch)</option>
+          <option value="pool">Market / day</option>
+          <option value="sold">Sold / day</option>
+          <option value="raw">Raw price</option>
+          <option value="vendor">Vendor price</option>
+          <option value="cooked">Cooked price</option>
+          <option value="skill">Skill</option>
+          <option value="zones">Zone</option>
+          <option value="fate">Best exit (Fate)</option>
+          <option value="verdict">Verdict</option>
+          <option value="name">Catch name</option>
         </select>
       </label>
       <label>
@@ -119,17 +126,17 @@
         <table id="plays">
           <thead>
             <tr>
-              <th class="l">Catch</th>
-              <th class="l">Where (PvP Alliance)</th>
-              <th class="r">Skill</th>
-              <th class="r">Raw</th>
-              <th class="r" title="What a vendor pays per unit (client data, no auction cut)">Vendor</th>
-              <th class="l" title="Best exit for this catch, and where it sells — AH or vendor">Fate</th>
-              <th class="r">Cooked</th>
-              <th class="r">Net / unit</th>
-              <th class="r">Sold / day</th>
-              <th class="r">Market / day</th>
-              <th class="l">Verdict</th>
+              <th class="l" data-sort="name"><button type="button" class="th-sort" data-sort="name">Catch<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="l" data-sort="zones"><button type="button" class="th-sort" data-sort="zones">Where (PvP Alliance)<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="r" data-sort="skill"><button type="button" class="th-sort" data-sort="skill">Skill<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="r" data-sort="raw"><button type="button" class="th-sort" data-sort="raw">Raw<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="r" data-sort="vendor" title="What a vendor pays per unit (client data, no auction cut)"><button type="button" class="th-sort" data-sort="vendor">Vendor<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="l" data-sort="fate" title="Best exit for this catch, and where it sells — AH or vendor"><button type="button" class="th-sort" data-sort="fate">Fate<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="r" data-sort="cooked"><button type="button" class="th-sort" data-sort="cooked">Cooked<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="r" data-sort="net"><button type="button" class="th-sort" data-sort="net">Net / unit<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="r" data-sort="sold"><button type="button" class="th-sort" data-sort="sold">Sold / day<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="r" data-sort="pool"><button type="button" class="th-sort" data-sort="pool">Market / day<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="l" data-sort="verdict"><button type="button" class="th-sort" data-sort="verdict">Verdict<span class="sort-ind" aria-hidden="true"></span></button></th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -189,8 +196,12 @@
           <option value="margin">Profit margin %</option>
           <option value="sold">Sold per day</option>
           <option value="pool">Market size / day</option>
-          <option value="cost">Cheapest mats first</option>
-          <option value="name">Name</option>
+          <option value="cost">Mats cost (cheapest first)</option>
+          <option value="output">Output price</option>
+          <option value="outputVendor">Vendor price</option>
+          <option value="mats">Materials</option>
+          <option value="verdict">Verdict</option>
+          <option value="name">Recipe name</option>
         </select>
       </label>
       <label>
@@ -215,16 +226,16 @@
         <table id="alchPlays">
           <thead>
             <tr>
-              <th class="l">Recipe</th>
-              <th class="l">Materials (per craft)</th>
-              <th class="r" title="Sum of each reagent's lowest buyout × quantity">Mats cost</th>
-              <th class="r" title="Lowest buyout of the output, per unit">Output</th>
-              <th class="r" title="What a vendor pays per unit (client data, no auction cut)">Vendor</th>
-              <th class="r" title="Best crafted exit (AH after cut, or vendor) minus mats cost">Net profit / craft</th>
-              <th class="r" title="Net profit / craft as a share of mats cost">Profit margin</th>
-              <th class="r">Sold / day</th>
-              <th class="r">Market / day</th>
-              <th class="l">Verdict</th>
+              <th class="l" data-sort="name"><button type="button" class="th-sort" data-sort="name">Recipe<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="l" data-sort="mats"><button type="button" class="th-sort" data-sort="mats">Materials (per craft)<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="r" data-sort="cost" title="Sum of each reagent's lowest buyout × quantity"><button type="button" class="th-sort" data-sort="cost">Mats cost<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="r" data-sort="output" title="Lowest buyout of the output, per unit"><button type="button" class="th-sort" data-sort="output">Output<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="r" data-sort="outputVendor" title="What a vendor pays per unit (client data, no auction cut)"><button type="button" class="th-sort" data-sort="outputVendor">Vendor<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="r" data-sort="net" title="Best crafted exit (AH after cut, or vendor) minus mats cost"><button type="button" class="th-sort" data-sort="net">Net profit / craft<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="r" data-sort="margin" title="Net profit / craft as a share of mats cost"><button type="button" class="th-sort" data-sort="margin">Profit margin<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="r" data-sort="sold"><button type="button" class="th-sort" data-sort="sold">Sold / day<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="r" data-sort="pool"><button type="button" class="th-sort" data-sort="pool">Market / day<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="l" data-sort="verdict"><button type="button" class="th-sort" data-sort="verdict">Verdict<span class="sort-ind" aria-hidden="true"></span></button></th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -285,8 +296,13 @@
           <option value="margin">Profit margin %</option>
           <option value="sold">Sold per day</option>
           <option value="pool">Market size / day</option>
-          <option value="cost">Cheapest mats first</option>
-          <option value="name">Name</option>
+          <option value="cost">Mats cost (cheapest first)</option>
+          <option value="output">Output price</option>
+          <option value="outputVendor">Vendor price</option>
+          <option value="mats">Materials</option>
+          <option value="effect">Effect</option>
+          <option value="verdict">Verdict</option>
+          <option value="name">Recipe name</option>
         </select>
       </label>
       <label>
@@ -311,17 +327,17 @@
         <table id="cookPlays">
           <thead>
             <tr>
-              <th class="l">Recipe</th>
-              <th class="l" title="What the food or drink does when used (ForeverEcon item text)">Effect</th>
-              <th class="l">Materials (per craft)</th>
-              <th class="r" title="Sum of each ingredient's lowest buyout × quantity">Mats cost</th>
-              <th class="r" title="Lowest buyout of the output, per unit">Output</th>
-              <th class="r" title="What a vendor pays per unit (client data, no auction cut)">Vendor</th>
-              <th class="r" title="Best crafted exit (AH after cut, or vendor) minus mats cost">Net profit / craft</th>
-              <th class="r" title="Net profit / craft as a share of mats cost">Profit margin</th>
-              <th class="r">Sold / day</th>
-              <th class="r">Market / day</th>
-              <th class="l">Verdict</th>
+              <th class="l" data-sort="name"><button type="button" class="th-sort" data-sort="name">Recipe<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="l" data-sort="effect" title="What the food or drink does when used (ForeverEcon item text)"><button type="button" class="th-sort" data-sort="effect">Effect<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="l" data-sort="mats"><button type="button" class="th-sort" data-sort="mats">Materials (per craft)<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="r" data-sort="cost" title="Sum of each ingredient's lowest buyout × quantity"><button type="button" class="th-sort" data-sort="cost">Mats cost<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="r" data-sort="output" title="Lowest buyout of the output, per unit"><button type="button" class="th-sort" data-sort="output">Output<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="r" data-sort="outputVendor" title="What a vendor pays per unit (client data, no auction cut)"><button type="button" class="th-sort" data-sort="outputVendor">Vendor<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="r" data-sort="net" title="Best crafted exit (AH after cut, or vendor) minus mats cost"><button type="button" class="th-sort" data-sort="net">Net profit / craft<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="r" data-sort="margin" title="Net profit / craft as a share of mats cost"><button type="button" class="th-sort" data-sort="margin">Profit margin<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="r" data-sort="sold"><button type="button" class="th-sort" data-sort="sold">Sold / day<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="r" data-sort="pool"><button type="button" class="th-sort" data-sort="pool">Market / day<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="l" data-sort="verdict"><button type="button" class="th-sort" data-sort="verdict">Verdict<span class="sort-ind" aria-hidden="true"></span></button></th>
             </tr>
           </thead>
           <tbody></tbody>

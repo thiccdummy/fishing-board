@@ -37,6 +37,7 @@
     cut: Number(C.defaultCut || 5),
     zone: "",
     sort: "net",
+    dir: -1,
     search: "",
     hideIlliquid: true,
     showAllZones: false
@@ -44,12 +45,14 @@
   var A = {
     cat: "",
     sort: "net",
+    dir: -1,
     search: "",
     hideIlliquid: true
   };
   var K = {
     cat: "",
     sort: "net",
+    dir: -1,
     search: "",
     hideIlliquid: true
   };
@@ -110,6 +113,88 @@
     ok: "OK", illiquid: "ILLIQUID", avoid: "AVOID", sellmats: "SELL MATS",
     unpriced: "UNPRICED"
   };
+
+  var VERDICT_RANK = {
+    core: 8, strong: 7, volume: 6, ok: 5, avoid: 4,
+    sellmats: 3, illiquid: 2, unpriced: 1
+  };
+  var TEXT_SORTS = { name: 1, zones: 1, fate: 1, mats: 1, effect: 1 };
+
+  /* ---------------- column sorting (shared by all three tabs) ---------------- */
+
+  function defaultSortDir(key) {
+    if (TEXT_SORTS[key]) return 1;
+    if (key === "cost") return 1;      // cheapest mats first
+    return -1;                          // best / biggest first
+  }
+
+  function sortValue(p, key) {
+    if (key === "name") return p.name || "";
+    if (key === "zones") return (p.zones || []).join(", ");
+    if (key === "fate") return p.plan || "";
+    if (key === "mats") return p.matsText || "";
+    if (key === "effect") return p.effect || p.effectFull || "";
+    if (key === "verdict") return VERDICT_RANK[p.verdict] || 0;
+    return p[key];
+  }
+
+  function sortPlays(list, state) {
+    var key = state.sort || "net";
+    var dir = state.dir === 1 ? 1 : -1;
+    var text = !!TEXT_SORTS[key];
+    return list.slice().sort(function (a, b) {
+      var av = sortValue(a, key), bv = sortValue(b, key), r;
+      if (text) {
+        var as = av == null ? "" : String(av), bs = bv == null ? "" : String(bv);
+        if (!as && !bs) r = 0;
+        else if (!as) return 1;        // blanks always last, whichever way the arrow points
+        else if (!bs) return -1;
+        else r = as.localeCompare(bs) * dir;
+      } else {
+        var an = isNum(av), bn = isNum(bv);
+        if (!an && !bn) r = 0;
+        else if (!an) return 1;        // missing prices / volumes always last
+        else if (!bn) return -1;
+        else r = (av - bv) * dir;
+      }
+      return r || a.name.localeCompare(b.name);
+    });
+  }
+
+  function syncSortUI(tableSel, state, selectSel) {
+    var table = $(tableSel);
+    if (table) {
+      var ths = table.querySelectorAll("thead th[data-sort]");
+      Array.prototype.forEach.call(ths, function (th) {
+        var active = th.getAttribute("data-sort") === state.sort;
+        var asc = state.dir === 1;
+        th.classList.toggle("sorted", active);
+        th.setAttribute("aria-sort", active ? (asc ? "ascending" : "descending") : "none");
+        var ind = th.querySelector(".sort-ind");
+        if (ind) ind.textContent = active ? (asc ? "\u25b2" : "\u25bc") : "";
+      });
+    }
+    var sel = $(selectSel);
+    if (sel && sel.value !== state.sort) sel.value = state.sort;
+  }
+
+  function bindHeaderSort(tableSel, state, selectSel, renderFn) {
+    var table = $(tableSel);
+    if (!table) return;
+    table.querySelector("thead").addEventListener("click", function (e) {
+      var el = e.target, th = null;
+      while (el && el !== this) {
+        if (el.tagName === "TH" && el.getAttribute("data-sort")) { th = el; break; }
+        el = el.parentNode;
+      }
+      if (!th) return;
+      var key = th.getAttribute("data-sort");
+      if (state.sort === key) state.dir = state.dir === 1 ? -1 : 1;
+      else { state.sort = key; state.dir = defaultSortDir(key); }
+      syncSortUI(tableSel, state, selectSel);
+      renderFn();
+    });
+  }
 
   function toast(msg) {
     var t = document.querySelector(".toast");
@@ -335,7 +420,7 @@
 
   function visible() {
     var q = S.search.trim().toLowerCase();
-    return ALL.filter(function (p) {
+    var list = ALL.filter(function (p) {
       if (S.hideIlliquid && isNum(p.sold) && p.sold < 25) return false;
       if (S.zone && p.zones.indexOf(S.zone) === -1) return false;
       if (q) {
@@ -343,13 +428,8 @@
         if (hay.indexOf(q) === -1) return false;
       }
       return true;
-    }).sort(function (a, b) {
-      if (S.sort === "name") return a.name.localeCompare(b.name);
-      var k = S.sort === "pool" ? "pool" : S.sort === "sold" ? "sold" : "net";
-      var av = isNum(a[k]) ? a[k] : -1;
-      var bv = isNum(b[k]) ? b[k] : -1;
-      return bv - av;
     });
+    return sortPlays(list, S);
   }
 
   /* ======================================================================
@@ -491,7 +571,7 @@
 
   function visibleAlch() {
     var q = A.search.trim().toLowerCase();
-    return ALCH.filter(function (p) {
+    var list = ALCH.filter(function (p) {
       if (A.hideIlliquid && isNum(p.sold) && p.sold < 25) return false;
       if (A.cat && p.cat !== A.cat) return false;
       if (q) {
@@ -501,15 +581,8 @@
         if (hay.indexOf(q) === -1) return false;
       }
       return true;
-    }).sort(function (a, b) {
-      if (A.sort === "name") return a.name.localeCompare(b.name);
-      var k = A.sort === "margin" ? "margin" : A.sort === "sold" ? "sold" :
-              A.sort === "pool" ? "pool" : A.sort === "cost" ? "cost" : "net";
-      var av = isNum(a[k]) ? a[k] : (k === "cost" ? Infinity : -Infinity);
-      var bv = isNum(b[k]) ? b[k] : (k === "cost" ? Infinity : -Infinity);
-      if (A.sort === "cost") return av - bv || a.name.localeCompare(b.name);
-      return bv - av || a.name.localeCompare(b.name);
     });
+    return sortPlays(list, A);
   }
 
   /* ======================================================================
@@ -583,6 +656,7 @@
   }
 
   function renderTable() {
+    syncSortUI("#plays", S, "#sort");
     var rows = visible();
     $("#rowCount").textContent = rows.length + " of " + ALL.length + " plays";
 
@@ -766,6 +840,7 @@
   }
 
   function renderAlchTable() {
+    syncSortUI("#alchPlays", A, "#aSort");
     var rows = visibleAlch();
     $("#aRowCount").textContent = rows.length + " of " + ALCH.length + " recipes";
 
@@ -1096,7 +1171,7 @@
 
   function visibleCook() {
     var q = K.search.trim().toLowerCase();
-    return COOK.filter(function (p) {
+    var list = COOK.filter(function (p) {
       if (K.hideIlliquid && isNum(p.sold) && p.sold < 25) return false;
       if (K.cat && p.cat !== K.cat) return false;
       if (q) {
@@ -1107,15 +1182,8 @@
         if (hay.indexOf(q) === -1) return false;
       }
       return true;
-    }).sort(function (a, b) {
-      if (K.sort === "name") return a.name.localeCompare(b.name);
-      var k = K.sort === "margin" ? "margin" : K.sort === "sold" ? "sold" :
-              K.sort === "pool" ? "pool" : K.sort === "cost" ? "cost" : "net";
-      var av = isNum(a[k]) ? a[k] : (k === "cost" ? Infinity : -Infinity);
-      var bv = isNum(b[k]) ? b[k] : (k === "cost" ? Infinity : -Infinity);
-      if (K.sort === "cost") return av - bv || a.name.localeCompare(b.name);
-      return bv - av || a.name.localeCompare(b.name);
     });
+    return sortPlays(list, K);
   }
 
   function renderCookKpis(list) {
@@ -1146,6 +1214,7 @@
   }
 
   function renderCookTable() {
+    syncSortUI("#cookPlays", K, "#cSort");
     var rows = visibleCook();
     $("#cRowCount").textContent = rows.length + " of " + COOK.length + " recipes";
 
@@ -1404,6 +1473,9 @@
     $("#cut").value = String(S.cut);
     $("#aCut").value = String(S.cut);
     $("#cCut").value = String(S.cut);
+    $("#sort").value = S.sort;
+    $("#aSort").value = A.sort;
+    $("#cSort").value = K.sort;
     $("#hideIlliquid").checked = S.hideIlliquid;
     $("#aHideIlliquid").checked = A.hideIlliquid;
     $("#cHideIlliquid").checked = K.hideIlliquid;
@@ -1417,7 +1489,9 @@
     $("#aCut").addEventListener("change", function (e) { setCut(e.target.value); });
     $("#cCut").addEventListener("change", function (e) { setCut(e.target.value); });
     $("#zone").addEventListener("change", function (e) { S.zone = e.target.value; renderTable(); renderZones(); });
-    $("#sort").addEventListener("change", function (e) { S.sort = e.target.value; renderTable(); });
+    $("#sort").addEventListener("change", function (e) {
+      S.sort = e.target.value; S.dir = defaultSortDir(S.sort); renderTable();
+    });
     $("#search").addEventListener("input", function (e) { S.search = e.target.value; renderTable(); });
     $("#hideIlliquid").addEventListener("change", function (e) { S.hideIlliquid = e.target.checked; renderTable(); });
     $("#toggleZones").addEventListener("click", function () {
@@ -1427,16 +1501,24 @@
     $("#copyList").addEventListener("click", copyList);
 
     $("#aCat").addEventListener("change", function (e) { A.cat = e.target.value; renderAlchTable(); });
-    $("#aSort").addEventListener("change", function (e) { A.sort = e.target.value; renderAlchTable(); });
+    $("#aSort").addEventListener("change", function (e) {
+      A.sort = e.target.value; A.dir = defaultSortDir(A.sort); renderAlchTable();
+    });
     $("#aSearch").addEventListener("input", function (e) { A.search = e.target.value; renderAlchTable(); });
     $("#aHideIlliquid").addEventListener("change", function (e) { A.hideIlliquid = e.target.checked; renderAlchTable(); });
     $("#aCopyList").addEventListener("click", copyAlchList);
 
     $("#cCat").addEventListener("change", function (e) { K.cat = e.target.value; renderCookTable(); });
-    $("#cSort").addEventListener("change", function (e) { K.sort = e.target.value; renderCookTable(); });
+    $("#cSort").addEventListener("change", function (e) {
+      K.sort = e.target.value; K.dir = defaultSortDir(K.sort); renderCookTable();
+    });
     $("#cSearch").addEventListener("input", function (e) { K.search = e.target.value; renderCookTable(); });
     $("#cHideIlliquid").addEventListener("change", function (e) { K.hideIlliquid = e.target.checked; renderCookTable(); });
     $("#cCopyList").addEventListener("click", copyCookList);
+
+    bindHeaderSort("#plays", S, "#sort", renderTable);
+    bindHeaderSort("#alchPlays", A, "#aSort", renderAlchTable);
+    bindHeaderSort("#cookPlays", K, "#cSort", renderCookTable);
 
     $("#tabFishing").addEventListener("click", function () { setTab("fishing", true); });
     $("#tabAlchemy").addEventListener("click", function () { setTab("alchemy", true); });

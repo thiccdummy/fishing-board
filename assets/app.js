@@ -80,6 +80,15 @@
     return Math.max(0, (Date.now() - t) / 36e5);
   }
 
+  /* "just now" / "12m ago" / "3h ago" / "2d ago" */
+  function ageText(h) {
+    var mins = h * 60;
+    if (mins < 1) return "just now";
+    if (mins < 90) return Math.round(mins) + "m ago";
+    if (h < 48) return Math.round(h) + "h ago";
+    return Math.round(h / 24) + "d ago";
+  }
+
   function bestOf(list) {
     return list.reduce(function (a, b) { return !a || b.v > a.v ? b : a; }, null);
   }
@@ -501,17 +510,20 @@
     $("#guildTag").textContent = C.tagline || "The Monarch's ledger \u00b7 WoW Forever";
     $("#marketLabel").textContent = D.market || (C.market || "");
     var h = ageHours();
+    var ago = ageText(h);
     $("#stamp").textContent = "Scanned " + (D.generated_display || "\u2014") +
-      " \u00b7 " + (h < 1 ? "just now" : Math.round(h) + "h ago");
+      " \u00b7 " + ago;
 
+    // The board refreshes every 30 minutes; four missed cycles means trouble.
+    var STALE_HOURS = 2;
     var pulse = $("#pulse");
-    pulse.className = "pulse " + (h > 8 ? "stale" : "live");
-    pulse.title = h > 8 ? "Data is over 8h old" : "Data is fresh";
+    pulse.className = "pulse " + (h > STALE_HOURS ? "stale" : "live");
+    pulse.title = h > STALE_HOURS ? "Data is over 2h old" : "Data is fresh";
 
     var banner = $("#staleBanner");
     var msgs = [];
-    if (h > 8) {
-      msgs.push("<strong>This snapshot is " + Math.round(h) + "h old.</strong> " +
+    if (h > STALE_HOURS) {
+      msgs.push("<strong>This snapshot is " + ago.replace(" ago", "") + " old.</strong> " +
         "The scheduled refresh may not be running \u2014 check the repository's Actions tab, " +
         "or run <code>python3 scripts/refresh.py</code> and redeploy.");
     }

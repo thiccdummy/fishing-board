@@ -79,7 +79,7 @@ python3 scripts/refresh.py
 4. Open the **Actions** tab → *Refresh prices* → **Run workflow** once.
 5. Your board is at `https://YOU.github.io/guild-profit-board/`.
 
-From then on, `.github/workflows/refresh.yml` refreshes every 2 hours and redeploys.
+From then on, `.github/workflows/refresh.yml` refreshes every 30 minutes and redeploys.
 Cost: **$0** — scheduled Actions and Pages hosting are free for public repos.
 
 ### Option B — Cloudflare Pages / Netlify Drop (no git)
@@ -126,9 +126,9 @@ filters and copy buttons in `assets/app.js` read whatever those catalogs produce
 
 `assets/og.png` is the 1200×630 card Discord shows when someone pastes the link. It is generated from `design/og-card.html` (kept out of the published site) and referenced by absolute URL in `index.html`.
 
-To change the card: edit `design/og-card.html`, open it in a browser, and capture the `#card` element at 1200×630 (the `.cap` overlay link exists so the element can be picked in a browser's element screenshot / accessibility tree). Save it over `assets/og.png`, then bump `?v=3` to `?v=4` in both `og:image` and `twitter:image`. Crawlers cache images by URL, so the bump is what makes them refetch.
+To change the card: edit `design/og-card.html`, open it in a browser, and capture the `#card` element at 1200×630 (the `.cap` overlay link exists so the element can be picked in a browser's element screenshot / accessibility tree). Save it over `assets/og.png`, then bump `?v=4` to `?v=5` in both `og:image` and `twitter:image`. Crawlers cache images by URL, so the bump is what makes them refetch.
 
-Discord also caches the whole embed per page URL. If the plain link is already sitting in a channel, paste it again with a query on the end (`…/guild-profit-board/?v=3`) to force a fresh preview.
+Discord also caches the whole embed per page URL. If the plain link is already sitting in a channel, paste it again with a query on the end (`…/guild-profit-board/?v=4`) to force a fresh preview.
 
 ---
 
@@ -137,26 +137,26 @@ Discord also caches the whole embed per page URL. If the plain link is already s
 | | |
 |---|---|
 | **Market** | **PvP Alliance US** (`fe_market=us-pvp-alliance`). ForeverEcon picks the market with a cookie; the scraper sends it on every item page and refuses to save a snapshot if the page does not render `Prices for PvP Alliance US`. |
-| **Refresh cadence** | Every 2 hours, on two independent paths that check their own work — no button to press (see "It looks after itself") |
+| **Refresh cadence** | Every 30 minutes, on two independent paths that check their own work — no button to press (see "It looks after itself") |
 | **True real-time?** | No. ForeverEcon sends no `Access-Control-Allow-Origin`, so a browser cannot call it directly from your page. Every "live" dashboard built on it has to refresh server-side like this. |
 | **If they add CORS or an API later** | Swap `assets/data.js` for a `fetch()` in `app.js` and you get on-page freshness |
-| **GitHub gotcha** | Scheduled workflows pause after ~60 days with no commits. The timer commits a fresh snapshot every two hours, which keeps it awake |
-| **Politeness** | ~133 requests per run (38 fishing + 95 alchemy item pages), 0.35 s apart, descriptive User-Agent, gzip, retries. `robots.txt` allows `/` and disallows `/api/` — this only reads public `/item/*` pages |
+| **GitHub gotcha** | Scheduled workflows pause after ~60 days with no commits. The timer commits a fresh snapshot every 30 minutes, which keeps it awake |
+| **Politeness** | ~133 requests per run (38 fishing + 95 alchemy item pages), 0.35 s apart, descriptive User-Agent, gzip, retries, at most once per 30-minute window. `robots.txt` allows `/` and disallows `/api/` — this only reads public `/item/*` pages |
 | **Failure behaviour** | A failed page keeps its last known price and is flagged; it never blanks the board. If half the pages fail, or buyouts stop parsing, the run exits non-zero and keeps the last good snapshot |
 | **History** | Each run appends to `data/history.jsonl` (fishing + alchemy buyouts), so you own a price time-series the source doesn't publish |
 
 ### It looks after itself
 
-Nobody has to press a button. Two independent refresh paths run every two hours, and each one
+Nobody has to press a button. Two independent refresh paths run every 30 minutes, and each one
 checks its own work:
 
 | Layer | What it does | If it fails |
 |---|---|---|
-| **GitHub Actions** (`:07` and `:37` UTC, even hours) | Scrapes only if the snapshot is over ~2 h old, otherwise just re-deploys. Deploy has an automatic retry. | Second scheduled attempt covers a dropped run; the retry covers a failed Pages deploy |
-| **This machine** (`:22` local, even hours) | `scripts/local_refresh.sh`: scrape → build → commit → push → watch the Actions run → confirm the live page serves the new snapshot | Retries the scrape twice, then re-triggers the deploy with one empty commit (rate-limited to once per 45 min) |
+| **GitHub Actions** (`:07` and `:37` UTC, every hour) | Scrapes only if the snapshot is over ~22 min old, otherwise just re-deploys. Deploy has an automatic retry. | The other scheduled attempt and the local timer cover a dropped run; the retry covers a failed Pages deploy |
+| **This machine** (`:22` and `:52` local, every hour) | `scripts/local_refresh.sh`: scrape (unless a snapshot was made in the last ~22 min) → build → commit → push → watch the Actions run → confirm the live page serves the new snapshot | Retries the scrape twice, then re-triggers the deploy with one empty commit (rate-limited to once per 45 min) |
 
-The two are deliberately offset so the source is only scraped once per window, by whichever side
-gets there first. The machine's timer pushes over the existing SSH key and reads the public
+The two are deliberately offset so the source is only scraped once per half-hour window, by
+whichever side gets there first (each side skips the scrape if the snapshot is under ~22 min old). The machine's timer pushes over the existing SSH key and reads the public
 Actions API, so **no GitHub token is involved or stored anywhere**. It also refuses to run if the
 working tree is dirty or has unpushed commits — it will never overwrite your edits.
 
@@ -169,7 +169,7 @@ Every run appends to `~/.local/state/hench4life/refresh.log`, so "is it working?
     tail -20 ~/.local/state/hench4life/refresh.log
 
 A healthy cycle ends with `live site is serving the new snapshot`. If the board ever does go
-stale, the page shows its own yellow banner, and the log names the step that gave up.
+stale (over 2 hours without a refresh), the page shows its own yellow banner, and the log names the step that gave up.
 
 To stop or inspect the local half (in a normal terminal):
 
@@ -224,7 +224,7 @@ Turning it off does not break the board — GitHub's schedule keeps refreshing o
   are deliberately not multiplied by daily cooldown counts.
 - **Medians are padded.** The board prices to the *lowest buyout*, which is what actually sells.
 - **Prices are a snapshot** taken from ForeverEcon's rounded display values, refreshed server-side
-  every 2 hours — not a live auction-house feed.
+  every 30 minutes — not a live auction-house feed.
 
 ## Attribution
 

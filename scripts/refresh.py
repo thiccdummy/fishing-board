@@ -64,7 +64,7 @@ MARKET = "PvP Alliance US"          # how ForeverEcon labels this market
 COOKIE = f"fe_market={MARKET_ID}"
 UA = (
     "GuildProfitBoard/2.0 (personal guild dashboard; "
-    "reads ~135 public pages every 2h; contact: set-your-email-here)"
+    "reads ~133 public pages every 30 min; contact: set-your-email-here)"
 )
 DELAY = 0.35
 TIMEOUT = 25

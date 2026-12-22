@@ -4,8 +4,8 @@ Refresh ForeverEcon prices into assets/data.js
 
 Reads the public item pages on foreverecon.com (robots.txt allows /), pulls the
 same five numbers the site shows -- current price, lowest buyout, listed depth,
-estimated sold/day, 7-day trend and vendor price -- for the fishing catalog and
-the alchemy catalog, and rewrites assets/data.js.
+estimated sold/day, 7-day trend and vendor price -- for the fishing catalog, the
+alchemy catalog and the cooking catalog, and rewrites assets/data.js.
 
 Market
 ------
@@ -17,9 +17,10 @@ site ever stops honouring it, so the board can never silently mix markets.
 Design notes
 ------------
 * No third-party packages. GitHub Actions has Python preinstalled.
-* ~135 requests per run (38 fishing + 95 alchemy items), with a delay, a
-  descriptive UA, gzip and retries. If half the pages fail, or buyouts stop
-  parsing, the run exits non-zero and keeps the last good snapshot.
+* ~333 requests per run (38 fishing + 95 alchemy + 235 cooking item rows;
+  35 cooking slugs are shared with the other tabs and fetched once), with a
+  delay, a descriptive UA, gzip and retries. If half the pages fail, or buyouts
+  stop parsing, the run exits non-zero and keeps the last good snapshot.
 * A failed page never blanks the board: the previous value is kept from
   data/latest.json, and the item is flagged as stale.
 * Every run appends one line to data/history.jsonl so you build your own trend.
@@ -50,6 +51,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 from alchemy_catalog import ALCHEMY_ITEMS, ALCHEMY_RECIPES  # noqa: E402
+from cooking_catalog import COOKING_CATS, COOKING_ITEMS, COOKING_RECIPES  # noqa: E402
 
 ROOT = SCRIPT_DIR.parent
 DATA_DIR = ROOT / "data"
@@ -64,7 +66,7 @@ MARKET = "PvP Alliance US"          # how ForeverEcon labels this market
 COOKIE = f"fe_market={MARKET_ID}"
 UA = (
     "GuildProfitBoard/2.0 (personal guild dashboard; "
-    "reads ~133 public pages every 30 min; contact: set-your-email-here)"
+    "reads ~333 public pages every 30 min; contact: set-your-email-here)"
 )
 DELAY = 0.35
 TIMEOUT = 25
@@ -404,6 +406,24 @@ def alchemy_recipe_rows() -> list[dict]:
     } for r in ALCHEMY_RECIPES]
 
 
+def cooking_recipe_rows() -> list[dict]:
+    """Cooking catalog as shipped in data.js (URLs + makes + mats + effects)."""
+    return [{
+        "key": r["key"],
+        "name": r["name"],
+        "cat": r["cat"],
+        "classic": bool(r["classic"]),
+        "skill": r["skill"],
+        "cooldown": r["cooldown"],
+        "output": r["output"],
+        "makes": int(r.get("makes", 1)),
+        "mats": [[k, q] for k, q in r["mats"]],
+        "recipeUrl": f"{BASE}/recipe/{r['recipe']}",
+        "effect": r.get("effect", ""),
+        "effectFull": r.get("effect_full", ""),
+    } for r in COOKING_RECIPES]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
@@ -428,10 +448,12 @@ def main() -> int:
 
     prev = cache.get("items", {})
     prev_alch = (cache.get("alchemy") or {}).get("items", {})
+    prev_cook = (cache.get("cooking") or {}).get("items", {})
     items: dict[str, dict] = {}
     alch_items: dict[str, dict] = {}
+    cook_items: dict[str, dict] = {}
     failures = 0
-    total = len(CATALOG) + len(ALCHEMY_ITEMS)
+    total = len(CATALOG) + len(ALCHEMY_ITEMS) + len(COOKING_ITEMS)
 
     def fetch_row(idx: int, key: str, slug: str, row: dict, prev_map: dict) -> dict:
         nonlocal failures
@@ -478,15 +500,42 @@ def main() -> int:
         alch_items[slug] = fetch_row(len(CATALOG) + idx, slug, slug, row, prev_alch)
         time.sleep(DELAY)
 
+    # Cooking shares many reagents with fishing/alchemy (spices, water, herbs,
+    # raw fish). Reuse those rows so the source is only read once per run.
+    known = {row["slug"]: row for row in items.values() if row.get("slug")}
+    known.update(alch_items)
+    cook_offset = len(CATALOG) + len(ALCHEMY_ITEMS)
+    reused = 0
+    for idx, item in enumerate(COOKING_ITEMS, 1):
+        slug = item["slug"]
+        row = {"slug": slug, "name": item["name"], "url": f"{BASE}/item/{slug}"}
+        if slug in known:
+            src = known[slug]
+            for k in ("price", "buyout", "listed", "sold", "trend", "vendor",
+                      "price_carried", "fetched"):
+                if k in src:
+                    row[k] = src[k]
+            reused += 1
+            print(f"[{cook_offset + idx:3}/{total}] {item['name']:<32} "
+                  f"(reused from another tab: buyout={row.get('buyout')})")
+            cook_items[slug] = row
+            continue
+        cook_items[slug] = fetch_row(cook_offset + idx, slug, slug, row, prev_cook)
+        time.sleep(DELAY)
+
     # If the source changes its markup, every buyout can vanish while individual
     # fetches still "succeed". That is how the board went blank once: fail loudly
     # and keep the last good snapshot instead of committing a price-less board.
     priced_buyouts = sum(1 for v in items.values() if isinstance(v.get("buyout"), (int, float)))
     alch_buyouts = sum(1 for v in alch_items.values() if isinstance(v.get("buyout"), (int, float)))
+    cook_buyouts = sum(1 for v in cook_items.values() if isinstance(v.get("buyout"), (int, float)))
     if not args.dry_run:
-        if priced_buyouts < len(CATALOG) * 0.5 or alch_buyouts < len(ALCHEMY_ITEMS) * 0.5:
-            print(f"error: only {priced_buyouts}/{len(CATALOG)} fishing and "
-                  f"{alch_buyouts}/{len(ALCHEMY_ITEMS)} alchemy items have a lowest buyout. "
+        if (priced_buyouts < len(CATALOG) * 0.5
+                or alch_buyouts < len(ALCHEMY_ITEMS) * 0.5
+                or cook_buyouts < len(COOKING_ITEMS) * 0.5):
+            print(f"error: only {priced_buyouts}/{len(CATALOG)} fishing, "
+                  f"{alch_buyouts}/{len(ALCHEMY_ITEMS)} alchemy and "
+                  f"{cook_buyouts}/{len(COOKING_ITEMS)} cooking items have a lowest buyout. "
                   f"The source layout probably changed — refusing to overwrite good data.",
                   file=sys.stderr)
             return 2
@@ -519,11 +568,19 @@ def main() -> int:
             "cooldown_source": COOLDOWN_SOURCE,
             "failures": sum(1 for v in alch_items.values() if not v.get("fetched")),
         },
+        "cooking": {
+            "items": cook_items,
+            "recipes": cooking_recipe_rows(),
+            "categories": COOKING_CATS,
+            "cooldown_source": "Client item text via ForeverEcon (camping features share a 1-hour cooldown)",
+            "failures": sum(1 for v in cook_items.values() if not v.get("fetched")),
+        },
     }
 
     if args.dry_run:
         print(json.dumps({"items": payload["items"],
-                          "alchemy": payload["alchemy"]["items"]}, indent=2)[:3000])
+                          "alchemy": payload["alchemy"]["items"],
+                          "cooking": payload["cooking"]["items"]}, indent=2)[:3000])
         return 0
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -540,15 +597,19 @@ def main() -> int:
     snap = {k: v.get("buyout") for k, v in items.items() if isinstance(v.get("buyout"), (int, float))}
     alch_snap = {k: v.get("buyout") for k, v in alch_items.items()
                  if isinstance(v.get("buyout"), (int, float))}
+    cook_snap = {k: v.get("buyout") for k, v in cook_items.items()
+                 if isinstance(v.get("buyout"), (int, float))}
     with HISTORY.open("a") as fh:
         fh.write(json.dumps({"ts": payload["generated"], "buyout": snap,
-                             "alchemy": alch_snap}) + "\n")
+                             "alchemy": alch_snap, "cooking": cook_snap}) + "\n")
 
     priced = sum(1 for v in items.values() if isinstance(v.get("price"), (int, float)))
     alch_priced = sum(1 for v in alch_items.values() if isinstance(v.get("price"), (int, float)))
+    cook_priced = sum(1 for v in cook_items.values() if isinstance(v.get("price"), (int, float)))
     print(f"\nWrote {OUT_JS.relative_to(ROOT)}  "
-          f"({priced}/{len(items)} fishing + {alch_priced}/{len(alch_items)} alchemy items priced, "
-          f"{failures} fetch failures)")
+          f"({priced}/{len(items)} fishing + {alch_priced}/{len(alch_items)} alchemy + "
+          f"{cook_priced}/{len(cook_items)} cooking items priced; "
+          f"{reused} cooking rows reused; {failures} fetch failures)")
     return 0
 
 

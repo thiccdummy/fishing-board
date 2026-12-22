@@ -247,6 +247,7 @@ main {
   padding-bottom: 7px;
 }
 .controls label.check > span { text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--text); }
+.controls label.check input[type="checkbox"] { width: 15px; height: 15px; min-width: 0; padding: 0; flex: 0 0 auto; accent-color: var(--violet); }
 
 select, input[type="search"] {
   appearance: none;
@@ -353,10 +354,13 @@ tbody tr:last-child td { border-bottom: 0; }
 .chip.cd { color: #ffd0a1; border-color: rgba(255, 138, 31, .5); background: rgba(255, 138, 31, .12); }
 .chip.makes { color: #bfe9ff; border-color: rgba(120, 190, 255, .4); background: rgba(120, 190, 255, .08); }
 
-/* ---------- alchemy cells ---------- */
+/* ---------- catalog cells ---------- */
 .tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 5px; }
 .out-ref { font-size: 11.5px; color: var(--muted); }
 .mats { color: #d9c2ea; font-size: 12.5px; max-width: 260px; }
+.fx { color: #ffd9a8; font-size: 12.5px; }
+#cookPlays { min-width: 1120px; }
+#cookPlays td.effect { max-width: 200px; white-space: normal; }
 .zone h3 a { color: var(--text); }
 .zone h3 a:hover { color: var(--gold); }
 
@@ -459,12 +463,14 @@ footer p { margin: 4px 0; }
   .tab { flex: 1 1 0; justify-content: center; padding: 9px 12px; }
 
   .where, .mats { max-width: 150px; }
+  #cookPlays th:nth-child(2), #cookPlays td:nth-child(2) { display: none; }
   tbody td { padding: 9px 8px; }
 }
 
 /* Tablet / narrow laptop: drop the secondary money columns so the verdict stays visible */
 @media (max-width: 980px) {
   table { min-width: 540px; }
+  #cookPlays { min-width: 540px; }
   .fate { white-space: normal; min-width: 104px; }
   .where { max-width: 118px; }
   tbody td { padding: 9px 7px; }
@@ -473,6 +479,8 @@ footer p { margin: 4px 0; }
   #plays th:nth-child(10), #plays td:nth-child(10) { display: none; }
   #alchPlays th:nth-child(5), #alchPlays td:nth-child(5),
   #alchPlays th:nth-child(9), #alchPlays td:nth-child(9) { display: none; }
+  #cookPlays th:nth-child(6), #cookPlays td:nth-child(6),
+  #cookPlays th:nth-child(10), #cookPlays td:nth-child(10) { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -484,7 +484,7 @@
       if (A.cat && p.cat !== A.cat) return false;
       if (q) {
         var hay = (p.name + " " + p.outName + " " + p.matsText + " " +
-          (alchCats[p.cat] || "") + " " + (p.classic ? "classic" : "forever") + " " +
+          (alchCats[p.cat] || "") + " " + (p.classic ? "original" : "datamined") + " " +
           (p.cooldown ? p.cooldown + " cooldown" : "")).toLowerCase();
         if (hay.indexOf(q) === -1) return false;
       }
@@ -769,8 +769,8 @@
       var marginCls = !isNum(p.margin) ? "dim" : p.margin > 0 ? "pos" : "neg";
 
       var origin = p.classic
-        ? '<span class="chip origin classic" title="Original-game recipe that ForeverEcon lists as live in Forever">CLASSIC</span>'
-        : '<span class="chip origin forever" title="Forever recipe, datamined from the client by ForeverEcon">FOREVER</span>';
+        ? ''
+        : '<span class="chip origin forever" title="Forever recipe, datamined from the client by ForeverEcon \u2014 not an official patch note">DATAMINED</span>';
       var tags = origin;
       if (p.cooldown) {
         tags += '<span class="chip cd" title="Per-character cooldown (client data, via ForeverEcon /cooldowns)">' +
@@ -905,17 +905,19 @@
       }).join(", ") + ". Price to the buyout, not the median.");
     }
 
-    out.push("The <em>Forever</em> recipes come from ForeverEcon's datamined recipe book \u2014 " +
-      "client data, not an official Blizzard patch note. If a recipe is not in your spellbook, " +
-      "that is why. The classic recipes are live in Forever; temporary skill-ups are not tracked.");
+    out.push("Recipes tagged <b>DATAMINED</b> are Forever additions found in ForeverEcon's " +
+      "client-derived recipe book \u2014 not official Blizzard patch notes. If a recipe is not in " +
+      "your spellbook, that is why. Untagged recipes are original-game recipes that ForeverEcon " +
+      "lists for Forever; their skill numbers are original-game data. Temporary skill-ups are not tracked.");
 
     $("#aTraps").innerHTML = out.map(function (t) { return "<li>" + t + "</li>"; }).join("");
   }
 
   function renderAlchHint() {
     $("#aHint").textContent = "Every recipe assumes you buy every reagent at the lowest buyout " +
-      "on the PvP Alliance AH. Net profit / craft is after the " + S.cut + "% auction cut and after " +
-      "the mats; profit margin is that profit as a share of mats cost. Cooldowns are per character.";
+      "on the PvP Alliance market. Prices are pooled across every US PvP Alliance realm, not just " +
+      "yours. Net profit / craft is after the " + S.cut + "% auction cut and after the mats; profit " +
+      "margin is that profit as a share of mats cost. Cooldowns are per character.";
   }
 
   function copyAlchList() {

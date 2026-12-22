@@ -349,7 +349,6 @@ tbody tr:last-child td { border-bottom: 0; }
 .chip.dest { font-size: 9.5px; letter-spacing: .8px; padding: 1px 6px; background: transparent; }
 .chip.dest.ah { color: #cbb0ff; border-color: rgba(179, 136, 255, .45); }
 .chip.dest.vendor { color: var(--gold); border-color: rgba(255, 181, 46, .45); }
-.chip.origin.classic { color: #ffe1ad; border-color: rgba(255, 181, 46, .4); background: rgba(255, 181, 46, .08); }
 .chip.origin.forever { color: #d7c2ff; border-color: rgba(179, 136, 255, .42); background: rgba(179, 136, 255, .09); }
 .chip.cd { color: #ffd0a1; border-color: rgba(255, 138, 31, .5); background: rgba(255, 138, 31, .12); }
 .chip.makes { color: #bfe9ff; border-color: rgba(120, 190, 255, .4); background: rgba(120, 190, 255, .08); }

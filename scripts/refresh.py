@@ -244,6 +244,8 @@ def fetch(url: str) -> str:
         "Accept": "text/html,application/xhtml+xml",
         "Accept-Language": "en-US,en;q=0.9",
         "Accept-Encoding": "gzip, deflate",
+        "Cache-Control": "no-cache",
+        "Pragma": "no-cache",
         "Cookie": COOKIE,
     })
     last = None
@@ -337,7 +339,7 @@ def find_value(lines: list[str], label: str, kind: str = "text"):
                 if got is not None:
                     return got
             elif kind == "pct":
-                m = re.match(r"^(-?\d+(?:\.\d+)?)\s*%$", cand)
+                m = re.match(r"^([+-]?\d+(?:\.\d+)?)\s*%$", cand)
                 if m:
                     return float(m.group(1))
             else:

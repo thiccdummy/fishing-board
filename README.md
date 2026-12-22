@@ -205,9 +205,10 @@ Turning it off does not break the board — GitHub's schedule keeps refreshing o
 - **Craft vs mats** — behind the scenes the board compares crafting against simply selling the mat
   bundle (AH after cut, or vendor). If selling the mats pays more, net profit is negative and the
   verdict reads `SELL MATS`.
-- **FOREVER vs CLASSIC** — *Forever* recipes are datamined from the client by ForeverEcon (not an
-  official patch note); *Classic* recipes are original-game recipes listed as live in Forever.
-  Skill numbers shown are the original-game requirements.
+- **DATAMINED** — recipes tagged `DATAMINED` are Forever additions found in client data by
+  ForeverEcon (not an official patch note). Untagged recipes are original-game recipes that
+  ForeverEcon lists for Forever; their skill numbers are original-game data, not re-verified in
+  Forever.
 - **Cooldowns are per character** — read from ForeverEcon's `/cooldowns` page (client build
   1.60.1.70938): 2 days on Arcanite and Legionite, 23 hours on the eight elemental transmutes,
   1 hour on Iron → Gold and Mithril → Truesilver, 10 minutes on Elemental Fire. Profit is shown
@@ -219,13 +220,17 @@ Turning it off does not break the board — GitHub's schedule keeps refreshing o
 
 - **Market / day** = buyout × sold/day × (1 − cut). It is pooled across **every realm** in the
   market, so it is a regional ceiling shared by all sellers — not your income.
-- **Volumes are pooled across realms** and are ForeverEcon's estimates, not your sales.
+- **Prices and volumes are pooled across every realm in the US PvP Alliance market**, not specific
+  to your realm — AHledger's market data carries no realm. Your live auction house can differ from
+  the pooled lowest buyout, especially on thin items where a single player scan moves the quote.
+  Volumes are ForeverEcon's estimates, not your sales.
 - **No gold-per-hour anywhere.** ForeverEcon explicitly refuses to publish expected value per
   cast because drop rates don't exist publicly, and this board follows that rule. Cooldown crafts
   are deliberately not multiplied by daily cooldown counts.
 - **Medians are padded.** The board prices to the *lowest buyout*, which is what actually sells.
 - **Prices are a snapshot** taken from ForeverEcon's rounded display values, refreshed server-side
-  every 30 minutes — not a live auction-house feed.
+  every 30 minutes — not a live auction-house feed. The source's own coverage is partial and can
+  lag between player scans.
 
 ## Attribution
 

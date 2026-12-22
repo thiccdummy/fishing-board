@@ -15,9 +15,9 @@ It answers five questions for a guildmate:
 2. **Where do I stand?** — the zone list carries the Alliance hub, the skill gate and the catches.
 3. **Do I cook it or sell it raw?** — including the cases where cooking *loses* money.
 4. **What do I brew?** — 54 flasks, potions, elixirs, transmutes and trade goods ranked by net
-   per craft and margin, with the colour of every reagent laid bare.
-5. **Craft or sell the mats?** — the Fate column checks whether crafting actually beats selling the
-   reagents, and warns when a recipe is rationed by a per-character cooldown.
+   profit per craft and profit margin, with the colour of every reagent laid bare.
+5. **Craft or sell the mats?** — the Alchemy verdict and trap notes check whether crafting actually
+   beats selling the reagents, and warn when a recipe is rationed by a per-character cooldown.
 
 No frameworks, no build step, no accounts, no paid services.
 
@@ -198,12 +198,13 @@ Turning it off does not break the board — GitHub's schedule keeps refreshing o
 - **Mats cost** = each reagent's lowest buyout × the quantity one craft uses. Every reagent is
   assumed bought on the AH; there is no "I farmed it myself" mode because that would hide the
   opportunity cost.
-- **Net / craft** = best crafted exit (output lowest buyout × yield × (1 − cut), or output vendor
-  × yield) − mats cost. When a craft makes several units (Ghost Dye, Frost Oil, Shadow Oil ×2;
-  Transmute: Elemental Fire ×3) the whole batch is counted.
-- **Margin** = net / craft as a share of mats cost.
-- **Fate** compares crafting against simply selling the mat bundle (AH after cut, or vendor). If
-  selling the mats pays more, the board says so — and the verdict reads `SELL MATS`.
+- **Net profit / craft** = best crafted exit (output lowest buyout × yield × (1 − cut), or output
+  vendor × yield) − mats cost. When a craft makes several units (Ghost Dye, Frost Oil, Shadow Oil
+  ×2; Transmute: Elemental Fire ×3) the whole batch is counted.
+- **Profit margin** = net profit / craft as a share of mats cost.
+- **Craft vs mats** — behind the scenes the board compares crafting against simply selling the mat
+  bundle (AH after cut, or vendor). If selling the mats pays more, net profit is negative and the
+  verdict reads `SELL MATS`.
 - **FOREVER vs CLASSIC** — *Forever* recipes are datamined from the client by ForeverEcon (not an
   official patch note); *Classic* recipes are original-game recipes listed as live in Forever.
   Skill numbers shown are the original-game requirements.

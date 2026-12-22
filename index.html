@@ -182,8 +182,8 @@
       <label>
         <span>Sort by</span>
         <select id="aSort">
-          <option value="net">Net per craft</option>
-          <option value="margin">Margin %</option>
+          <option value="net">Net profit / craft</option>
+          <option value="margin">Profit margin %</option>
           <option value="sold">Sold per day</option>
           <option value="pool">Market size / day</option>
           <option value="cost">Cheapest mats first</option>
@@ -217,9 +217,8 @@
               <th class="r" title="Sum of each reagent's lowest buyout × quantity">Mats cost</th>
               <th class="r" title="Lowest buyout of the output, per unit">Output</th>
               <th class="r" title="What a vendor pays per unit (client data, no auction cut)">Vendor</th>
-              <th class="l" title="Craft and sell, or sell the mats — and where the money comes from">Fate</th>
-              <th class="r" title="Best crafted exit minus mats cost, after the auction cut">Net / craft</th>
-              <th class="r" title="Net / craft as a share of mats cost">Margin</th>
+              <th class="r" title="Best crafted exit (AH after cut, or vendor) minus mats cost">Net profit / craft</th>
+              <th class="r" title="Net profit / craft as a share of mats cost">Profit margin</th>
               <th class="r">Sold / day</th>
               <th class="r">Market / day</th>
               <th class="l">Verdict</th>
@@ -229,13 +228,14 @@
         </table>
       </div>
       <p class="fineprint">
-        Every recipe assumes you buy each reagent at its lowest buyout. <b>Net / craft</b> is the best
-        crafted exit — sell the output on the AH after the cut, or vendor it — minus what the mats cost;
-        when one craft makes several units, the whole batch is counted. <b>Fate</b> checks whether
-        crafting beats simply selling the mats on the AH (after the cut) or to a vendor; if it does not,
-        the board tells you to sell the mats. <b>FOREVER</b> recipes are datamined client data via
-        ForeverEcon, not patch notes. Cooldowns are per character: profit is per craft, not a daily wage.
-        Market / day is <em>output buyout × sold/day × (1 − cut)</em>, pooled across the region.
+        Every recipe assumes you buy each reagent at its lowest buyout. <b>Net profit / craft</b> is the
+        best crafted exit — sell the output on the AH after the cut, or vendor it — minus what the mats
+        cost; when one craft makes several units, the whole batch is counted. <b>Profit margin</b> is that
+        profit as a share of the mats cost. When selling the mats themselves would pay more than crafting,
+        net profit is negative and the verdict says <b>SELL MATS</b>. <b>FOREVER</b> recipes are
+        datamined client data via ForeverEcon, not patch notes. Cooldowns are per character: profit is
+        per craft, not a daily wage. Market / day is
+        <em>output buyout × sold/day × (1 − cut)</em>, pooled across the region.
       </p>
     </section>
 

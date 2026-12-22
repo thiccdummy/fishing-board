@@ -473,7 +473,7 @@ footer p { margin: 4px 0; }
   #plays th:nth-child(7), #plays td:nth-child(7),
   #plays th:nth-child(10), #plays td:nth-child(10) { display: none; }
   #alchPlays th:nth-child(5), #alchPlays td:nth-child(5),
-  #alchPlays th:nth-child(10), #alchPlays td:nth-child(10) { display: none; }
+  #alchPlays th:nth-child(9), #alchPlays td:nth-child(9) { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -344,12 +344,12 @@
      ALCHEMY
      ====================================================================== */
 
-  // Net / craft is what one craft earns when every reagent is bought at its
-  // lowest buyout and the output is sold at whichever exit pays more (AH after
-  // the cut, or a vendor). Fate compares that against simply selling the mat
-  // bundle, so the two columns answer two different questions:
-  //   "Should I buy these mats and craft?"  -> Net / craft + Verdict
-  //   "I already have (or found) the mats: craft or sell them?" -> Fate
+  // Net profit / craft is what one craft earns when every reagent is bought
+  // at its lowest buyout and the output is sold at whichever exit pays more
+  // (AH after the cut, or a vendor). The same numbers also decide whether
+  // crafting beats simply selling the mat bundle, which drives the verdict
+  // ("SELL MATS") and the trap notes; the alchemy table shows profit, not a
+  // separate Fate column like fishing does.
   function alchVerdict(net, sold, pool, gap) {
     if (!isNum(sold) || !isNum(net)) return ["unpriced", "grey"];
     if (sold < 25) return ["illiquid", "grey"];
@@ -737,13 +737,13 @@
     var core = list.filter(function (p) { return p.verdict === "core"; }).length;
 
     var cards = [
-      ["Best per craft", best ? money(best.net) : "\u2014",
+      ["Best profit / craft", best ? money(best.net) : "\u2014",
         best ? best.name + (best.cooldown ? " \u00b7 " + best.cooldown + " cooldown" : "") : "no liquid picks"],
       ["Biggest market", big && isNum(big.pool) ? money(big.pool) + "/day" : "\u2014",
         big ? big.name : "no data"],
       ["Deepest demand", deep && isNum(deep.sold) ? deep.sold.toLocaleString() + "/day" : "\u2014",
         deep ? deep.name : "no data"],
-      ["Core plays", String(core), "25s+ per craft, 100+ sold/day"]
+      ["Core plays", String(core), "25s+ profit / craft, 100+ sold/day"]
     ];
 
     $("#aKpis").innerHTML = cards.map(function (c) {
@@ -759,7 +759,7 @@
 
     var body = $("#alchPlays").querySelector("tbody");
     if (!rows.length) {
-      body.innerHTML = '<tr><td colspan="11" class="dim" style="padding:22px">' +
+      body.innerHTML = '<tr><td colspan="10" class="dim" style="padding:22px">' +
         "Nothing matches those filters.</td></tr>";
       return;
     }
@@ -802,10 +802,10 @@
           money(p.output) + "</td>" +
         '<td class="r money dim" title="What a vendor pays per unit (client data, no auction cut)">' +
           money(p.outputVendor) + "</td>" +
-        '<td class="l fate" title="' + esc(p.fateTitle) + '">' + p.fate + "</td>" +
-        '<td class="r money ' + netCls + '" title="Lowest buyout \u00d7 ' + p.makes +
-          ' \u00d7 (1 \u2212 cut) \u2212 mats cost">' + signedMoney(p.net) + "</td>" +
-        '<td class="r money ' + marginCls + '">' + signedPct(p.margin) + "</td>" +
+        '<td class="r money ' + netCls + '" title="Best crafted exit (output buyout \u00d7 ' + p.makes +
+          ' \u00d7 (1 \u2212 cut), or vendor) minus mats cost">' + signedMoney(p.net) + "</td>" +
+        '<td class="r money ' + marginCls + '" title="Net profit / craft as a share of mats cost">' +
+          signedPct(p.margin) + "</td>" +
         '<td class="r money">' + (isNum(p.sold) ? p.sold.toLocaleString() : "\u2014") + "</td>" +
         '<td class="r money dim">' + (isNum(p.pool) ? money(p.pool) : "\u2014") + "</td>" +
         '<td class="l"><span class="chip ' + p.tone + '">' + LABEL[p.verdict] + "</span></td>" +
@@ -881,7 +881,7 @@
       return isNum(p.net) && p.net >= 1000 && isNum(p.sold) && p.sold < 60;
     }).sort(function (a, b) { return b.net - a.net; }).slice(0, 3);
     if (thin.length) {
-      out.push("High margin, thin market: " + thin.map(function (p) {
+      out.push("High profit margin, thin market: " + thin.map(function (p) {
         return "<b>" + esc(p.name) + "</b> (" + signedMoney(p.net) + " per craft, only " +
           p.sold + " sold/day region-wide)";
       }).join("; ") + ". List one at a time; do not flood it.");
@@ -914,8 +914,8 @@
 
   function renderAlchHint() {
     $("#aHint").textContent = "Every recipe assumes you buy every reagent at the lowest buyout " +
-      "on the PvP Alliance AH. Net / craft is after the " + S.cut + "% auction cut and after the mats; " +
-      "Fate checks whether crafting beats simply selling the mats. Cooldowns are per character.";
+      "on the PvP Alliance AH. Net profit / craft is after the " + S.cut + "% auction cut and after " +
+      "the mats; profit margin is that profit as a share of mats cost. Cooldowns are per character.";
   }
 
   function copyAlchList() {

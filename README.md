@@ -1,15 +1,15 @@
 # Guild Profit Board
 
-A three-tab profit board — **Fishing**, **Alchemy** and **Cooking** — for **World of Warcraft
-Forever**, on the **US PvP Alliance** market, built from the public numbers on
-[ForeverEcon](https://foreverecon.com/) (prices originally from AHledger player scans).
-It was born as the guild's fishing board and grew two more trades: the Monarch's ledger now
-covers the fishing rod, the alchemy lab and the kitchen.
+A four-tab profit board — **Fishing**, **Alchemy**, **Cooking** and **Engineering** — for
+**World of Warcraft Forever**, on the **US PvP Alliance** market, built from the public numbers
+on [ForeverEcon](https://foreverecon.com/) (prices originally from AHledger player scans).
+It was born as the guild's fishing board and grew three more trades: the Monarch's ledger now
+covers the fishing rod, the alchemy lab, the kitchen and the workshop.
 
 Pearls are priced **per pearl**, not per cast — a pearl is a roll of the dice inside a clam, so it
 sits high on the board without being a reliable per-catch number.
 
-It answers six questions for a guildmate:
+It answers seven questions for a guildmate:
 
 1. **What do I fish?** — ranked by gold per catch, then by how much the market actually absorbs.
 2. **Where do I stand?** — the zone list carries the Alliance hub, the skill gate and the catches.
@@ -18,9 +18,12 @@ It answers six questions for a guildmate:
    profit per craft and profit margin, with the colour of every reagent laid bare.
 5. **What do I cook?** — 127 Forever recipes ranked by net profit per craft and profit margin,
    with what each dish does, material costs, DATAMINED marks and the shared camp cooldown.
-6. **Craft or sell the mats?** — the Alchemy and Cooking verdicts and trap notes check whether
-   crafting actually beats selling the reagents, and warn when a recipe is rationed by a
-   per-character cooldown.
+6. **What do I engineer?** — 246 tracked recipes, from copper ammo stacks to high-ticket sniper
+   rifles, ranked by net profit per craft and profit margin, with what each device does and the
+   1-hour camp cooldown on the workbench and bots.
+7. **Craft or sell the mats?** — the Alchemy, Cooking and Engineering verdicts and trap notes
+   check whether crafting actually beats selling the materials, and warn when a recipe is
+   rationed by a per-character cooldown.
 
 No frameworks, no build step, no accounts, no paid services.
 
@@ -32,8 +35,8 @@ No frameworks, no build step, no accounts, no paid services.
 python3 scripts/build_single.py
 ```
 
-That produces **`dist/guild-profit-board.html`** — one ~250 KB file with the CSS, JS and the
-current price snapshot baked in (all three tabs).
+That produces **`dist/guild-profit-board.html`** — one ~475 KB file with the CSS, JS and the
+current price snapshot baked in (all four tabs).
 
 - It opens by **double-clicking**, in Chrome, Firefox, Edge, Safari, on phone or desktop.
 - No server, no internet, no `assets/` folder, no `localhost` link needed.
@@ -51,7 +54,7 @@ file is also published at `/guild-profit-board.html` on the hosted site.
 ```bash
 cd guild-profit-board
 python3 -m http.server 8000
-# open http://localhost:8000  (Alchemy at #alchemy, Cooking at #cooking)
+# open http://localhost:8000  (Alchemy at #alchemy, Cooking at #cooking, Engineering at #engineering)
 ```
 
 Or just double-click `index.html` — it works from `file://` too, because the data is a
@@ -118,13 +121,15 @@ visible list).
 | `scripts/refresh.py` → `ZONES` | Fishing zone cards, Alliance hubs, catches |
 | `scripts/alchemy_catalog.py` | Alchemy recipes, reagent quantities, yields (`makes`), categories, cooldowns |
 | `scripts/cooking_catalog.py` | Cooking recipes, ingredient quantities, yields (`makes`), categories, effects |
+| `scripts/engineering_catalog.py` | Engineering recipes, material quantities, yields (`makes`), categories, effects, camp cooldowns |
 | `assets/style.css` | Colours |
 
-`scripts/refresh.py` scrapes every item in `CATALOG`, `ALCHEMY_ITEMS` and `COOKING_ITEMS`; slugs
-shared between catalogs are fetched once and reused. The tabs, filters and copy buttons in
-`assets/app.js` read whatever those catalogs produce. Click any column header to sort by that
-column; click it again to flip the direction. Blank or unpriced cells always stay at the bottom.
-`assets/data.js` and `data/latest.json` are generated — don't hand-edit them.
+`scripts/refresh.py` scrapes every item in `CATALOG`, `ALCHEMY_ITEMS`, `COOKING_ITEMS` and
+`ENGINEERING_ITEMS`; slugs shared between catalogs are fetched once and reused. The tabs,
+filters and copy buttons in `assets/app.js` read whatever those catalogs produce. Click any
+column header to sort by that column; click it again to flip the direction. Blank or unpriced
+cells always stay at the bottom. `assets/data.js` and `data/latest.json` are generated — don't
+hand-edit them.
 
 ---
 
@@ -132,9 +137,9 @@ column; click it again to flip the direction. Blank or unpriced cells always sta
 
 `assets/og.png` is the 1200×630 card Discord shows when someone pastes the link. It is generated from `design/og-card.html` (kept out of the published site) and referenced by absolute URL in `index.html`.
 
-To change the card: edit `design/og-card.html`, open it in a browser, and capture the `#card` element at 1200×630 (the `.cap` overlay link exists so the element can be picked in a browser's element screenshot / accessibility tree). Save it over `assets/og.png`, then bump `?v=5` to `?v=6` in both `og:image` and `twitter:image`. Crawlers cache images by URL, so the bump is what makes them refetch.
+To change the card: edit `design/og-card.html`, open it in a browser, and capture the `#card` element at 1200×630 (the `.cap` overlay link exists so the element can be picked in a browser's element screenshot / accessibility tree). Save it over `assets/og.png`, then bump `?v=6` to `?v=7` in both `og:image` and `twitter:image`. Crawlers cache images by URL, so the bump is what makes them refetch.
 
-Discord also caches the whole embed per page URL. If the plain link is already sitting in a channel, paste it again with a query on the end (`…/guild-profit-board/?v=5`) to force a fresh preview.
+Discord also caches the whole embed per page URL. If the plain link is already sitting in a channel, paste it again with a query on the end (`…/guild-profit-board/?v=6`) to force a fresh preview.
 
 ---
 
@@ -147,9 +152,9 @@ Discord also caches the whole embed per page URL. If the plain link is already s
 | **True real-time?** | No. ForeverEcon sends no `Access-Control-Allow-Origin`, so a browser cannot call it directly from your page. Every "live" dashboard built on it has to refresh server-side like this. |
 | **If they add CORS or an API later** | Swap `assets/data.js` for a `fetch()` in `app.js` and you get on-page freshness |
 | **GitHub gotcha** | Scheduled workflows pause after ~60 days with no commits. The timer commits a fresh snapshot every 30 minutes, which keeps it awake |
-| **Politeness** | ~333 requests per run (38 fishing + 95 alchemy + 235 cooking item pages; 35 cooking slugs shared with the other tabs are fetched once), 0.35 s apart, descriptive User-Agent, gzip, retries, at most once per 30-minute window. `robots.txt` allows `/` and disallows `/api/` — this only reads public `/item/*` pages |
+| **Politeness** | ~668 requests per run (38 fishing + 95 alchemy + 235 cooking + 359 engineering item pages; rows already fetched for another tab are reused — 35 cooking and 24 engineering), 0.35 s apart, descriptive User-Agent, gzip, retries, at most once per 30-minute window. `robots.txt` allows `/` and disallows `/api/` — this only reads public `/item/*` pages |
 | **Failure behaviour** | A failed page keeps its last known price and is flagged; it never blanks the board. If half the pages fail, or buyouts stop parsing, the run exits non-zero and keeps the last good snapshot |
-| **History** | Each run appends to `data/history.jsonl` (fishing + alchemy + cooking buyouts), so you own a price time-series the source doesn't publish |
+| **History** | Each run appends to `data/history.jsonl` (fishing + alchemy + cooking + engineering buyouts), so you own a price time-series the source doesn't publish |
 
 ### It looks after itself
 
@@ -246,6 +251,38 @@ Turning it off does not break the board — GitHub's schedule keeps refreshing o
   data, via ForeverEcon). Nothing here is converted into a gold-per-day wage.
 - **Unpriced stays visible.** Recipes whose output or an ingredient has no lowest buyout on
   ForeverEcon are marked `UNPRICED` instead of being guessed or hidden.
+
+**Engineering**
+
+- **Mats cost** = each material's lowest buyout × the quantity one craft uses. Every material is
+  assumed bought on the AH — including crafted parts such as Thorium Widgets or blasting powder,
+  even when you could make them yourself. There is no "I farmed it myself" mode because that
+  would hide the opportunity cost.
+- **Net profit / craft** = best crafted exit (output lowest buyout × yield × (1 − cut), or output
+  vendor × yield) − mats cost. Multi-unit yields count the whole batch (for example Thorium
+  Grenade ×3, Rough Dynamite ×2, Crafted Light Shot ×200, Thorium Shells ×200).
+- **Profit margin** = net profit / craft as a share of mats cost.
+- **Craft vs mats** — if selling the materials themselves pays more than crafting, net profit is
+  negative and the verdict reads `SELL MATS`; otherwise it is `AVOID`.
+- **Verdict thresholds** — `CORE` is 1g+ profit per craft and 25+ sold/day; `STRONG` is 25s+ and
+  25+ sold/day; `VOLUME` is a 500g+/day market with a positive craft; `ILLIQUID` is under 25
+  sold/day; missing prices stay visible as `UNPRICED`. Engineering spans cheap ammo and powders
+  through high-ticket guns, so `25+ sold/day` is the durable-demand bar here rather than cooking's
+  100+/day. The KPI row and trap notes use the same thresholds.
+- **Effect** is the item's “What it does” text from ForeverEcon, clamped to two lines in the
+  table; hover for the full text. ForeverEcon lists no effect for 88 of the 246 items (many parts
+  and passive gear pieces), so those show a dash rather than a guess.
+- **DATAMINED** — 242 of the 246 recipes are Forever additions found in client data by
+  ForeverEcon (not an official patch note). The four untagged recipes — Thorium Grenade, Dense
+  Blasting Powder, Thorium Widget and Solid Blasting Powder — are original-game recipes that
+  ForeverEcon lists for Forever; their skill numbers are original-game data.
+- **Cooldowns are per character, profit is per craft.** Engineering has no per-craft cooldown.
+  The Anarchist's Workbench, Reagent Bot and Repair Bot are camping features that share a
+  **1-hour cooldown per character** (client item text via ForeverEcon). Nothing here is converted
+  into a gold-per-day wage.
+- **Unpriced stays visible.** Recipes whose output or a material has no lowest buyout on
+  ForeverEcon are marked `UNPRICED` instead of being guessed or hidden — this is common for new
+  Forever rockets and a few gated gadgets, whose outputs have no scans yet.
 
 **All tabs**
 

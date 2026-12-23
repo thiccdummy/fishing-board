@@ -384,6 +384,14 @@ tbody tr:last-child td { border-bottom: 0; }
 .fx { color: #ffd9a8; font-size: 12.5px; }
 #cookPlays { min-width: 1120px; }
 #cookPlays td.effect { max-width: 200px; white-space: normal; }
+#engPlays { min-width: 1120px; }
+#engPlays td.effect { max-width: 200px; white-space: normal; }
+#engPlays td.effect .fx {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .zone h3 a { color: var(--text); }
 .zone h3 a:hover { color: var(--gold); }
 
@@ -483,10 +491,11 @@ footer p { margin: 4px 0; }
   .controls label, .controls select, .controls input { width: 100%; min-width: 0; }
   .controls label { flex: 1 1 100%; }
   .btn { width: 100%; }
-  .tab { flex: 1 1 0; justify-content: center; padding: 9px 12px; }
+  .tab { flex: 1 1 calc(50% - 4px); justify-content: center; padding: 9px 12px; }
 
   .where, .mats { max-width: 150px; }
   #cookPlays th:nth-child(2), #cookPlays td:nth-child(2) { display: none; }
+  #engPlays th:nth-child(2), #engPlays td:nth-child(2) { display: none; }
   tbody td { padding: 9px 8px; }
 }
 
@@ -494,6 +503,7 @@ footer p { margin: 4px 0; }
 @media (max-width: 980px) {
   table { min-width: 540px; }
   #cookPlays { min-width: 540px; }
+  #engPlays { min-width: 540px; }
   .fate { white-space: normal; min-width: 104px; }
   .where { max-width: 118px; }
   tbody td { padding: 9px 7px; }
@@ -504,6 +514,8 @@ footer p { margin: 4px 0; }
   #alchPlays th:nth-child(9), #alchPlays td:nth-child(9) { display: none; }
   #cookPlays th:nth-child(6), #cookPlays td:nth-child(6),
   #cookPlays th:nth-child(10), #cookPlays td:nth-child(10) { display: none; }
+  #engPlays th:nth-child(6), #engPlays td:nth-child(6),
+  #engPlays th:nth-child(10), #engPlays td:nth-child(10) { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

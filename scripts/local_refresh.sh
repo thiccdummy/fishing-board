@@ -65,11 +65,12 @@ base=$(git rev-parse origin/main)
 git reset --hard --quiet origin/main
 
 # 1. Scrape. A source hiccup is worth retrying before giving up for this cycle.
-#    --min-age 22 means GitHub Actions (:07/:37) and this timer (:22/:52) never
-#    both hit ForeverEcon in the same half hour: whichever runs second sees a
-#    fresh snapshot and skips the scrape.
+#    --min-age 14: the full ~668-page scan takes several minutes, so the other
+#    path's mid-window check is only ~6 minutes after the fresh snapshot and
+#    skips, while this timer's next slot is ~21 minutes after it and runs. That
+#    keeps the 30-minute cadence without both paths scraping the same window.
 attempt=1
-while ! python3 scripts/refresh.py --min-age 22; do
+while ! python3 scripts/refresh.py --min-age 14; do
   if [ "$attempt" -ge 3 ]; then
     say "refresh failed on 3 attempts — keeping the last good snapshot live"
     exit 1

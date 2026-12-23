@@ -163,13 +163,17 @@ checks its own work:
 
 | Layer | What it does | If it fails |
 |---|---|---|
-| **GitHub Actions** (`:07` and `:37` UTC, every hour) | Scrapes only if the snapshot is over ~22 min old, otherwise just re-deploys. Deploy has an automatic retry. | The other scheduled attempt and the local timer cover a dropped run; the retry covers a failed Pages deploy |
-| **This machine** (`:22` and `:52` local, every hour) | `scripts/local_refresh.sh`: scrape (unless a snapshot was made in the last ~22 min) → build → commit → push → watch the Actions run → confirm the live page serves the new snapshot | Retries the scrape twice, then re-triggers the deploy with one empty commit (rate-limited to once per 45 min) |
+| **GitHub Actions** (`:07` and `:37` UTC, every hour) | Scrapes only if the snapshot is over ~14 min old, otherwise just re-deploys. Deploy has an automatic retry. | The other scheduled attempt and the local timer cover a dropped run; the retry covers a failed Pages deploy |
+| **This machine** (`:22` and `:52` local, every hour) | `scripts/local_refresh.sh`: scrape (unless a snapshot was made in the last ~14 min) → build → commit → push → watch the Actions run → confirm the live page serves the new snapshot | Retries the scrape twice, then re-triggers the deploy with one empty commit (rate-limited to once per 45 min) |
 
 The two are deliberately offset so the source is only scraped once per half-hour window, by
-whichever side gets there first (each side skips the scrape if the snapshot is under ~22 min old). The machine's timer pushes over the existing SSH key and reads the public
-Actions API, so **no GitHub token is involved or stored anywhere**. It also refuses to run if the
-working tree is dirty or has unpushed commits — it will never overwrite your edits.
+whichever side gets there first (each side skips the scrape if the snapshot is under ~14 min old).
+The guard is lower than 22 minutes because the full ~668-page scan takes several minutes; 14
+minutes keeps the next scheduled slot eligible so snapshots still land every 30 minutes while the
+other path's mid-window check still skips. The machine's timer pushes over the existing SSH key
+and reads the public Actions API, so **no GitHub token is involved or stored anywhere**. It also
+refuses to run if the working tree is dirty or has unpushed commits — it will never overwrite
+your edits.
 
 It survives reboots, Game Mode ↔ Desktop switches, and logging out (`Persistent=true`, and
 systemd's default `KillUserProcesses=no` keeps the user manager alive). It runs a missed cycle

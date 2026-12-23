@@ -6,9 +6,11 @@ on:
     branches: [main]         # deploy immediately when the site itself changes
   schedule:
     # Every 30 minutes at :07 and :37 UTC. The local timer covers :22 and :52,
-    # and both sides skip a scrape if the other refreshed less than ~22 minutes
-    # ago, so the source is read at most once per half-hour window. GitHub's
-    # scheduler can drop runs under load; the other attempts cover for it.
+    # and both sides skip a scrape if the other refreshed less than ~14 minutes
+    # ago. A full 668-page scan takes several minutes, so the guard is below the
+    # old 22 minutes to keep the 30-minute cadence while still keeping the two
+    # paths from scraping the same half-hour window twice. GitHub's scheduler
+    # can drop runs under load; the other attempts cover for it.
     - cron: "7,37 * * * *"
   workflow_dispatch: {}      # "Run workflow" button for a manual refresh
 
@@ -41,9 +43,9 @@ jobs:
         # A push is either a site edit or a snapshot pushed by the local timer,
         # so the repo already holds fresh data — don't scrape the source again.
         # On a schedule, only scrape if neither side has produced a snapshot in
-        # the last ~22 minutes; otherwise just re-deploy what we have.
+        # the last ~14 minutes; otherwise just re-deploy what we have.
         if: github.event_name != 'push'
-        run: python scripts/refresh.py ${{ github.event_name == 'schedule' && '--min-age 22' || '' }}
+        run: python scripts/refresh.py ${{ github.event_name == 'schedule' && '--min-age 14' || '' }}
 
       - name: Build the shareable single-file copy
         run: python scripts/build_single.py

@@ -102,9 +102,9 @@ a:hover { text-decoration: underline; }
 
 /* ---------- layout ---------- */
 main {
-  max-width: 1280px;
+  max-width: 1480px;
   margin: 0 auto;
-  padding: 22px 18px 60px;
+  padding: 22px 14px 60px;
 }
 
 .hidden { display: none !important; }
@@ -151,7 +151,7 @@ main {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  padding: 16px 18px 18px;
+  padding: 16px 14px 16px;
   margin-top: 18px;
 }
 
@@ -291,7 +291,7 @@ select:focus, input:focus, .btn:focus-visible {
   border-radius: 10px;
   margin-top: 4px;
 }
-table { border-collapse: collapse; width: 100%; min-width: 980px; }
+table { border-collapse: collapse; width: 100%; min-width: 0; }
 
 thead th {
   position: sticky;
@@ -299,11 +299,11 @@ thead th {
   z-index: 2;
   background: linear-gradient(180deg, #2a1240, #1d0f2b);
   color: #d6b8ea;
-  font-size: 11px;
-  letter-spacing: .7px;
+  font-size: 10.5px;
+  letter-spacing: .55px;
   text-transform: uppercase;
   font-weight: 600;
-  padding: 10px 11px;
+  padding: 9px 8px;
   border-bottom: 1px solid var(--line);
   box-shadow: inset 0 -2px 0 rgba(255, 181, 46, .28);
   white-space: nowrap;
@@ -314,7 +314,7 @@ thead th .th-sort {
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 4px;
+  gap: 3px;
   padding: 0;
   margin: 0;
   border: 0;
@@ -330,10 +330,10 @@ thead th.r .th-sort { justify-content: flex-end; }
 thead th .th-sort:hover { color: var(--gold); }
 thead th .th-sort:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 3px; }
 thead th.sorted { color: #ffd58a; }
-thead th .sort-ind { display: inline-block; min-width: 8px; font-size: 9px; line-height: 1; color: var(--gold); }
+thead th .sort-ind { display: inline-block; min-width: 6px; font-size: 9px; line-height: 1; color: var(--gold); }
 
 tbody td {
-  padding: 10px 11px;
+  padding: 9px 8px;
   border-bottom: 1px solid #271538;
   vertical-align: middle;
   font-size: 13.5px;
@@ -382,10 +382,10 @@ tbody tr:last-child td { border-bottom: 0; }
 .out-ref { font-size: 11.5px; color: var(--muted); }
 .mats { color: #d9c2ea; font-size: 12.5px; max-width: 260px; }
 .fx { color: #ffd9a8; font-size: 12.5px; }
-#cookPlays { min-width: 1120px; }
-#cookPlays td.effect { max-width: 200px; white-space: normal; }
-#engPlays { min-width: 1120px; }
-#engPlays td.effect { max-width: 200px; white-space: normal; }
+#cookPlays { min-width: 0; }
+#cookPlays td.effect { max-width: 180px; white-space: normal; }
+#engPlays { min-width: 0; }
+#engPlays td.effect { max-width: 180px; white-space: normal; }
 #engPlays td.effect .fx {
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -499,14 +499,13 @@ footer p { margin: 4px 0; }
   tbody td { padding: 9px 8px; }
 }
 
-/* Tablet / narrow laptop: drop the secondary money columns so the verdict stays visible */
-@media (max-width: 980px) {
-  table { min-width: 540px; }
-  #cookPlays { min-width: 540px; }
-  #engPlays { min-width: 540px; }
+/* Narrower desktop/laptop: drop the secondary money columns so the verdict stays visible */
+@media (max-width: 1279px) {
+  table, #cookPlays, #engPlays { min-width: 0; }
   .fate { white-space: normal; min-width: 104px; }
   .where { max-width: 118px; }
   tbody td { padding: 9px 7px; }
+  thead th { padding: 9px 7px; }
   #plays th:nth-child(5), #plays td:nth-child(5),
   #plays th:nth-child(7), #plays td:nth-child(7),
   #plays th:nth-child(10), #plays td:nth-child(10) { display: none; }
@@ -516,6 +515,25 @@ footer p { margin: 4px 0; }
   #cookPlays th:nth-child(10), #cookPlays td:nth-child(10) { display: none; }
   #engPlays th:nth-child(6), #engPlays td:nth-child(6),
   #engPlays th:nth-child(10), #engPlays td:nth-child(10) { display: none; }
+}
+
+@media (max-width: 1100px) {
+  #cookPlays th:nth-child(2), #cookPlays td:nth-child(2),
+  #engPlays th:nth-child(2), #engPlays td:nth-child(2) { display: none; }
+}
+
+@media (max-width: 980px) {
+  thead th { padding: 8px 5px; font-size: 10px; letter-spacing: .35px; }
+  tbody td { padding: 8px 5px; font-size: 12.5px; }
+  .mats { max-width: 150px; font-size: 12px; }
+  .where { max-width: 100px; }
+  .fx { font-size: 11.5px; }
+}
+
+@media (max-width: 860px) {
+  thead th, tbody td { padding-left: 4px; padding-right: 4px; }
+  tbody td { font-size: 12px; }
+  #engPlays thead th, #engPlays tbody td { padding-left: 3px; padding-right: 3px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

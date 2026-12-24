@@ -36,6 +36,14 @@
   var engCats = EN.categories || {
     consumable: "Consumables", gear: "Gear", goods: "Trade goods"
   };
+  var LWD = D.leatherworking || {};
+  var lwItems = LWD.items || {};
+  var lwRecipes = LWD.recipes || [];
+  var lwCats = LWD.categories || {
+    kit: "Armor kits & camp", goods: "Leathers & trade goods",
+    head: "Head", shoulder: "Shoulder", back: "Back", chest: "Chest",
+    wrist: "Wrist", hands: "Hands", waist: "Waist", legs: "Legs", feet: "Feet"
+  };
 
   var S = {
     tab: "fishing",
@@ -63,6 +71,13 @@
     hideIlliquid: true
   };
   var E = {
+    cat: "",
+    sort: "net",
+    dir: -1,
+    search: "",
+    hideIlliquid: true
+  };
+  var L = {
     cat: "",
     sort: "net",
     dir: -1,
@@ -962,6 +977,10 @@
     renderPantryInto("#ePantry", engRecipes, engItems);
   }
 
+  function renderLeatherPantry() {
+    renderPantryInto("#lPantry", lwRecipes, lwItems);
+  }
+
   function renderAlchTraps() {
     var out = [];
 
@@ -1299,7 +1318,7 @@
 
   function renderCookTraps() {
     var out = [];
-    var priced = COOK.filter(function (p) { return isNum(p.sold); });
+    var priced = COOK.filter(function (p) { return isNum(p.sold) && isNum(p.net); });
     var losing = priced.filter(function (p) { return isNum(p.net) && p.net <= 0; });
     if (priced.length) {
       out.push("<b>" + losing.length + " of " + priced.length + "</b> priced recipes lose money if " +
@@ -1328,7 +1347,7 @@
       }).join("; ") + ". List it one at a time; do not flood it.");
     }
 
-    var unpriced = COOK.filter(function (p) { return !isNum(p.sold); });
+    var unpriced = COOK.filter(function (p) { return !isNum(p.sold) || !isNum(p.net); });
     if (unpriced.length) {
       var missingMats = {};
       var missingRecipes = 0;
@@ -1659,7 +1678,7 @@
 
   function renderEngTraps() {
     var out = [];
-    var priced = ENG.filter(function (p) { return isNum(p.sold); });
+    var priced = ENG.filter(function (p) { return isNum(p.sold) && isNum(p.net); });
     var losing = priced.filter(function (p) { return isNum(p.net) && p.net <= 0; });
     if (priced.length) {
       out.push("<b>" + losing.length + " of " + priced.length + "</b> priced recipes lose money if " +
@@ -1688,7 +1707,7 @@
       }).join("; ") + ". List it one at a time; do not flood it.");
     }
 
-    var unpriced = ENG.filter(function (p) { return !isNum(p.sold); });
+    var unpriced = ENG.filter(function (p) { return !isNum(p.sold) || !isNum(p.net); });
     if (unpriced.length) {
       var missingMats = {};
       var missingRecipes = 0;
@@ -1773,6 +1792,372 @@
   }
 
   /* ======================================================================
+     LEATHERWORKING
+     ====================================================================== */
+
+  // Same bar as Engineering: Leatherworking spans stacks of leather and
+  // armor kits through epic gear and dragonscale pieces. A craft is CORE at
+  // 1g+ profit and 25+ sold/day, STRONG at 25s+ and 25+ sold/day, or VOLUME
+  // at 500g+/day. Crafting is compared with selling the mats themselves.
+  function lwVerdict(net, sold, pool, gap) {
+    if (!isNum(sold) || !isNum(net)) return ["unpriced", "grey"];
+    if (sold < 25) return ["illiquid", "grey"];
+    if (net <= 0) return [isNum(gap) && gap <= 0 ? "sellmats" : "avoid", "red"];
+    if (net >= 10000 && sold >= 25) return ["core", "gold"];
+    if (net >= 2500 && sold >= 25) return ["strong", "green"];
+    if (isNum(pool) && pool >= 5000000) return ["volume", "blue"];
+    return ["ok", "blue"];
+  }
+
+  function buildLeatherPlays() {
+    var mul = 1 - S.cut / 100;
+    var plays = [];
+
+    lwRecipes.forEach(function (rec) {
+      var out = lwItems[rec.output];
+      var makes = Math.max(1, rec.makes || 1);
+      var mats = (rec.mats || []).map(function (pair) {
+        var it = lwItems[pair[0]];
+        return { key: pair[0], qty: pair[1] || 1, it: it, name: it ? it.name : pair[0] };
+      });
+
+      var allMatsBuy = mats.length > 0 && mats.every(function (m) {
+        return m.it && isNum(m.it.buyout);
+      });
+      var allMatsVendor = mats.length > 0 && mats.every(function (m) {
+        return m.it && isNum(m.it.vendor);
+      });
+
+      var cost = allMatsBuy ? mats.reduce(function (s, m) { return s + m.it.buyout * m.qty; }, 0) : null;
+      var matsAH = allMatsBuy ? cost * mul : null;
+      var matsVendor = allMatsVendor
+        ? mats.reduce(function (s, m) { return s + m.it.vendor * m.qty; }, 0) : null;
+
+      var outBuyout = out && isNum(out.buyout) ? out.buyout : null;
+      var outVendor = out && isNum(out.vendor) ? out.vendor : null;
+      var craftAH = isNum(outBuyout) ? outBuyout * makes * mul : null;
+      var craftVendor = isNum(outVendor) ? outVendor * makes : null;
+
+      var craftBest = bestOf([
+        isNum(craftAH) ? { v: craftAH, where: "AH" } : null,
+        isNum(craftVendor) ? { v: craftVendor, where: "vendor" } : null
+      ].filter(Boolean));
+      var matsBest = bestOf([
+        isNum(matsAH) ? { v: matsAH, where: "AH" } : null,
+        isNum(matsVendor) ? { v: matsVendor, where: "vendor" } : null
+      ].filter(Boolean));
+
+      var net = craftBest && isNum(cost) ? craftBest.v - cost : null;
+      var margin = isNum(net) && isNum(cost) && cost > 0 ? (net / cost) * 100 : null;
+      var gap = craftBest && matsBest ? craftBest.v - matsBest.v : null;
+
+      var sold = out && isNum(out.sold) ? out.sold : null;
+      var pool = out && isNum(outBuyout) && isNum(sold) ? outBuyout * sold * mul : null;
+
+      var fate = '<span class="dim">No price data</span>';
+      var plan = "";
+      var exitTitle = [];
+
+      if (isNum(craftAH)) exitTitle.push("Craft \u2192 AH: " + money(craftAH));
+      if (isNum(craftVendor)) exitTitle.push("Craft \u2192 vendor: " + money(craftVendor));
+      if (isNum(matsAH)) exitTitle.push("Sell mats \u2192 AH: " + money(matsAH));
+      if (isNum(matsVendor)) exitTitle.push("Sell mats \u2192 vendor: " + money(matsVendor));
+
+      if (craftBest && (!matsBest || gap >= 0)) {
+        var ownedOnly = isNum(net) && net <= 0;
+        fate = '<span class="fate-main"><span class="chip dest ' +
+          (craftBest.where === "AH" ? "ah" : "vendor") + '">' +
+          (craftBest.where === "AH" ? "AH" : "VENDOR") + "</span> Craft" +
+          (makes > 1 ? " \u00d7" + makes : "") + "</span>" +
+          (isNum(gap) && gap > 0
+            ? ' <span class="pos">(' + signedMoney(gap) + " " +
+              (ownedOnly ? "vs mats if owned" : "vs mats") + ")</span>"
+            : "");
+        plan = "Craft" + (makes > 1 ? " \u00d7" + makes : "") + " \u2192 " +
+          (craftBest.where === "AH" ? "AH" : "vendor");
+      } else if (matsBest) {
+        fate = '<span class="fate-main"><span class="chip dest ' +
+          (matsBest.where === "AH" ? "ah" : "vendor") + '">' +
+          (matsBest.where === "AH" ? "AH" : "VENDOR") + "</span> Sell mats</span>" +
+          (isNum(gap) && gap < 0
+            ? ' <span class="pos">(' + signedMoney(-gap) + " vs crafting)</span>"
+            : "");
+        plan = "Sell mats \u2192 " + (matsBest.where === "AH" ? "AH" : "vendor");
+      }
+
+      var v = lwVerdict(net, sold, pool, gap);
+      var src = mats.map(function (m) {
+        return m.qty + "\u00d7 " + m.name + " @ " + money(m.it && m.it.buyout) + " = " +
+          money(m.it && m.it.buyout ? m.it.buyout * m.qty : null);
+      }).join("\n");
+
+      plays.push({
+        key: rec.key,
+        name: rec.name,
+        outName: out ? out.name : "",
+        cat: rec.cat,
+        sub: "",
+        makes: makes,
+        mats: mats,
+        matsText: mats.map(function (m) { return m.qty + "\u00d7 " + m.name; }).join(", "),
+        matsTitle: src,
+        cost: cost,
+        output: outBuyout,
+        outputVendor: outVendor,
+        fate: fate,
+        fateTitle: exitTitle.join(" \u00b7 ") + (isNum(cost) ? "\nMats cost: " + money(cost) : ""),
+        net: net,
+        margin: margin,
+        sold: sold,
+        pool: pool,
+        verdict: v[0],
+        tone: v[1],
+        classic: !!rec.classic,
+        skill: rec.skill,
+        cooldown: rec.cooldown || "",
+        effect: rec.effect || "",
+        effectFull: rec.effectFull || "",
+        plan: plan,
+        url: rec.recipeUrl || "",
+        outUrl: out && out.url ? out.url : ""
+      });
+    });
+
+    return plays;
+  }
+
+  var LEATHER = [];
+
+  function visibleLeather() {
+    var q = L.search.trim().toLowerCase();
+    var list = LEATHER.filter(function (p) {
+      if (L.hideIlliquid && isNum(p.sold) && p.sold < 25) return false;
+      if (L.cat && p.cat !== L.cat) return false;
+      if (q) {
+        var hay = (p.name + " " + p.outName + " " + p.matsText + " " +
+          p.effect + " " + p.effectFull + " " +
+          (lwCats[p.cat] || "") + " " + (p.classic ? "original" : "datamined") +
+          " " + p.plan).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+    return sortPlays(list, L);
+  }
+
+  function renderLeatherKpis(list) {
+    var liquid = list.filter(function (p) {
+      return isNum(p.sold) && p.sold >= 25 && isNum(p.net) && p.net > 0;
+    });
+    var best = liquid.slice().sort(function (a, b) { return b.net - a.net; })[0];
+    var profitable = list.filter(function (p) { return isNum(p.net) && p.net > 0; });
+    var big = profitable.slice().sort(function (a, b) { return (b.pool || 0) - (a.pool || 0); })[0];
+    var deep = profitable.slice().sort(function (a, b) { return (b.sold || 0) - (a.sold || 0); })[0];
+    var core = list.filter(function (p) { return p.verdict === "core"; }).length;
+
+    var cards = [
+      ["Best profit / craft", best ? money(best.net) : "\u2014",
+        best ? best.name + (best.outName && best.outName !== best.name ? " \u2192 " + best.outName : "") : "no liquid picks"],
+      ["Biggest market", big && isNum(big.pool) ? money(big.pool) + "/day" : "\u2014",
+        big ? big.name : "no profitable picks"],
+      ["Deepest demand", deep && isNum(deep.sold) ? deep.sold.toLocaleString() + "/day" : "\u2014",
+        deep ? deep.name : "no profitable picks"],
+      ["Core plays", String(core), "1g+ profit / craft, 25+ sold/day"]
+    ];
+
+    $("#lKpis").innerHTML = cards.map(function (c) {
+      return '<div class="kpi"><span class="k">' + esc(c[0]) + '</span>' +
+        '<span class="v">' + esc(c[1]) + '</span>' +
+        '<span class="n">' + esc(c[2]) + "</span></div>";
+    }).join("");
+  }
+
+  function renderLeatherTable() {
+    syncSortUI("#leatherPlays", L, "#lSort");
+    var rows = visibleLeather();
+    $("#lRowCount").textContent = rows.length + " of " + LEATHER.length + " recipes";
+
+    var body = $("#leatherPlays").querySelector("tbody");
+    if (!rows.length) {
+      body.innerHTML = '<tr><td colspan="11" class="dim" style="padding:22px">' +
+        "Nothing matches those filters.</td></tr>";
+      return;
+    }
+
+    body.innerHTML = rows.map(function (p) {
+      var netCls = !isNum(p.net) ? "dim" : p.net > 0 ? "pos" : "neg";
+      var marginCls = !isNum(p.margin) ? "dim" : p.margin > 0 ? "pos" : "neg";
+
+      var origin = p.classic
+        ? ''
+        : '<span class="chip origin forever" title="Forever recipe, datamined from the client by ForeverEcon \u2014 not an official patch note">DATAMINED</span>';
+      var tags = origin;
+      if (p.cooldown) {
+        tags += '<span class="chip cd" title="Leatherworking camping features share a 1-hour cooldown per character (client item text via ForeverEcon)">' +
+          esc(p.cooldown) + " cd</span>";
+      }
+      if (p.makes > 1) {
+        tags += '<span class="chip makes" title="One craft produces this many units">creates ' + p.makes + "</span>";
+      }
+      if (isNum(p.skill)) {
+        tags += '<span class="chip skill" title="Skill requirement listed by ForeverEcon (original-game data)">skill ' +
+          p.skill + "</span>";
+      }
+      if (p.outName && p.outName !== p.name) {
+        tags += '<span class="out-ref">&rarr; <a href="' + esc(p.outUrl) + '" target="_blank" rel="noopener">' +
+          esc(p.outName) + "</a></span>";
+      }
+
+      var matsCell = p.mats.map(function (m) {
+        return (m.qty > 1 ? m.qty + "\u00d7 " : "") + esc(m.name);
+      }).join(" \u00b7 ");
+
+      var effectTitle = p.effectFull || (p.classic
+        ? "ForeverEcon does not list an effect for this original-game item."
+        : "ForeverEcon does not list an effect for this item.");
+      var effectCell = p.effect
+        ? '<span class="fx">' + esc(p.effect) + "</span>"
+        : '<span class="dim">\u2014</span>';
+
+      return "<tr>" +
+        '<td class="l"><span class="name"><a href="' + esc(p.url) + '" target="_blank" rel="noopener">' +
+          esc(p.name) + "</a></span>" +
+          (tags ? '<span class="sub-name tags">' + tags + "</span>" : "") + "</td>" +
+        '<td class="l effect" title="' + esc(effectTitle) + '">' + effectCell + "</td>" +
+        '<td class="l mats" title="' + esc(p.matsTitle) + '">' + matsCell + "</td>" +
+        '<td class="r money" title="' + esc(p.matsTitle) + '">' + money(p.cost) + "</td>" +
+        '<td class="r money" title="Lowest buyout per unit' + (p.makes > 1 ? " \u00b7 one craft makes " + p.makes : "") + '">' +
+          money(p.output) + "</td>" +
+        '<td class="r money dim" title="What a vendor pays per unit (client data, no auction cut)">' +
+          money(p.outputVendor) + "</td>" +
+        '<td class="r money ' + netCls + '" title="' + esc(p.fateTitle) + '">' + signedMoney(p.net) + "</td>" +
+        '<td class="r money ' + marginCls + '" title="Net profit / craft as a share of mats cost">' +
+          signedPct(p.margin) + "</td>" +
+        '<td class="r money">' + (isNum(p.sold) ? p.sold.toLocaleString() : "\u2014") + "</td>" +
+        '<td class="r money dim">' + (isNum(p.pool) ? money(p.pool) : "\u2014") + "</td>" +
+        '<td class="l"><span class="chip ' + p.tone + '">' + LABEL[p.verdict] + "</span></td>" +
+        "</tr>";
+    }).join("");
+  }
+
+  function renderLeatherTraps() {
+    var out = [];
+    var priced = LEATHER.filter(function (p) { return isNum(p.sold) && isNum(p.net); });
+    var losing = priced.filter(function (p) { return isNum(p.net) && p.net <= 0; });
+    if (priced.length) {
+      out.push("<b>" + losing.length + " of " + priced.length + "</b> priced recipes lose money if " +
+        "you buy every material at its lowest buyout. Losing recipes only pay when you farm the " +
+        "inputs yourself \u2014 and the board still charges what those mats would fetch on the AH.");
+    }
+
+    var losers = LEATHER.filter(function (p) {
+      return isNum(p.net) && p.net < 0 && isNum(p.cost) && isNum(p.sold);
+    }).sort(function (a, b) { return a.net - b.net; }).slice(0, 4);
+    losers.forEach(function (p) {
+      var why = p.plan.indexOf("Sell mats") !== -1
+        ? "the materials fetch more than the craft \u2014 sell the mats instead."
+        : "the materials cost more than the craft pays even after the auction cut.";
+      out.push("<b>" + esc(p.name) + "</b> loses " + money(Math.abs(p.net)) +
+        " per craft if you buy the mats \u2014 " + why);
+    });
+
+    var thin = LEATHER.filter(function (p) {
+      return isNum(p.net) && p.net >= 1000 && isNum(p.sold) && p.sold < 60;
+    }).sort(function (a, b) { return b.net - a.net; }).slice(0, 3);
+    if (thin.length) {
+      out.push("High profit, thin market: " + thin.map(function (p) {
+        return "<b>" + esc(p.name) + "</b> (" + signedMoney(p.net) + " per craft, only " +
+          p.sold + " sold/day region-wide)";
+      }).join("; ") + ". List it one at a time; do not flood it.");
+    }
+
+    var unpriced = LEATHER.filter(function (p) { return !isNum(p.sold) || !isNum(p.net); });
+    if (unpriced.length) {
+      var missingMats = {};
+      var missingRecipes = 0;
+      unpriced.forEach(function (p) {
+        var miss = false;
+        p.mats.forEach(function (m) {
+          if (!m.it || !isNum(m.it.buyout)) { missingMats[m.name] = true; miss = true; }
+        });
+        if (miss) missingRecipes++;
+      });
+      var missingNames = Object.keys(missingMats).sort();
+      var shownMissing = missingNames.slice(0, 8).join(", ") +
+        (missingNames.length > 8 ? " and " + (missingNames.length - 8) + " more" : "");
+      var outNo = unpriced.filter(function (p) { return !isNum(p.output); }).length;
+      var reason = outNo
+        ? "ForeverEcon has no lowest buyout for " + outNo + " of their outputs"
+        : "ForeverEcon is missing a buyout for them";
+      if (missingRecipes) {
+        reason += " and " + missingRecipes + " also need an ingredient with no listing (" +
+          shownMissing + ")";
+      }
+      var shown = unpriced.slice(0, 12).map(function (p) { return "<b>" + esc(p.name) + "</b>"; });
+      var more = unpriced.length > shown.length
+        ? " and " + (unpriced.length - shown.length) + " more"
+        : "";
+      out.push("No price data yet for <b>" + unpriced.length + "</b> recipes: " +
+        shown.join(", ") + more + ". " + reason + ". They stay visible as <b>UNPRICED</b> rather than guessed.");
+    }
+
+    out.push("Leatherworking has <b>no per-craft cooldown</b>. Its three camping features \u2014 " +
+      "Camp Tent, Tanning Rack and Sewing Machine \u2014 share a <b>1-hour cooldown per " +
+      "character</b> (client item text via ForeverEcon), so their profit is per craft, not a daily wage.");
+
+    var padded = Object.keys(lwItems).map(function (k) { return lwItems[k]; })
+      .filter(function (it) {
+        return isNum(it.price) && isNum(it.buyout) && it.buyout > 0 && it.price > it.buyout * 1.35;
+      })
+      .sort(function (a, b) { return (b.price / b.buyout) - (a.price / a.buyout); })
+      .slice(0, 3);
+    if (padded.length) {
+      out.push("Medians are padded on " + padded.map(function (it) {
+        return "<b>" + esc(it.name) + "</b> (" + money(it.price) + " median vs " +
+          money(it.buyout) + " buyout)";
+      }).join(", ") + ". Price to the buyout, not the median.");
+    }
+
+    var classics = LEATHER.filter(function (p) { return p.classic; }).map(function (p) { return p.name; });
+    var noEffect = LEATHER.filter(function (p) { return !p.effect; }).length;
+    out.push("Recipes tagged <b>DATAMINED</b> are Forever additions found in ForeverEcon's " +
+      "client-derived recipe book \u2014 not official Blizzard patch notes. The " + classics.length +
+      " untagged recipes (" + classics.join(", ") + ") are original-game recipes that ForeverEcon " +
+      "lists for Forever; their skill numbers are original-game data. Effects come from each item's " +
+      "\u201cWhat it does\u201d text in the Forever client; ForeverEcon lists no effect for " + noEffect +
+      " of the " + LEATHER.length + " recipes.");
+
+    $("#lTraps").innerHTML = out.map(function (t) { return "<li>" + t + "</li>"; }).join("");
+  }
+
+  function renderLeatherHint() {
+    $("#lHint").textContent = "Every recipe assumes you buy every material at the lowest buyout " +
+      "on the PvP Alliance market. Prices are pooled across every US PvP Alliance realm, not just " +
+      "yours. Net profit / craft is after the " + S.cut + "% auction cut and after the mats; profit " +
+      "margin is that profit as a share of mats cost. Leatherworking has no per-craft cooldown; its " +
+      "three camping features share a 1-hour camping cooldown per character.";
+  }
+
+  function copyLeatherList() {
+    var rows = visibleLeather().slice(0, 8);
+    if (!rows.length) return toast("Nothing to copy");
+    var lines = ["Guild leatherworking plan \u2014 " + (D.generated_display || "") +
+      " (" + (D.market || "") + ")"];
+    rows.forEach(function (p, i) {
+      lines.push((i + 1) + ". " + p.name + (p.makes > 1 ? " (creates " + p.makes + ")" : "") +
+        (p.outName && p.outName !== p.name ? " \u2192 " + p.outName : "") +
+        (p.effect ? " \u2014 " + p.effect : "") +
+        " \u2014 " + p.plan +
+        " \u2014 " + signedMoney(p.net) + "/craft" +
+        (isNum(p.margin) ? " (" + signedPct(p.margin) + ")" : "") +
+        " \u00b7 " + (isNum(p.sold) ? p.sold : "?") + " sold/day" +
+        (p.cooldown ? " \u00b7 " + p.cooldown + " cooldown" : "") +
+        " \u00b7 mats: " + p.matsText);
+    });
+    copyText(lines.join("\n"), "Copied " + rows.length + " recipes");
+  }
+
+  /* ======================================================================
      WIRING
      ====================================================================== */
 
@@ -1805,20 +2190,30 @@
     renderEngTraps();
   }
 
+  function renderLeatherDynamic() {
+    renderLeatherHint();
+    renderLeatherKpis(LEATHER);
+    renderLeatherTable();
+    renderLeatherTraps();
+  }
+
   function setCut(value) {
     S.cut = Number(value);
     $("#cut").value = String(S.cut);
     $("#aCut").value = String(S.cut);
     $("#cCut").value = String(S.cut);
     $("#eCut").value = String(S.cut);
+    $("#lCut").value = String(S.cut);
     ALL = buildPlays();
     ALCH = buildAlchPlays();
     COOK = buildCookPlays();
     ENG = buildEngPlays();
+    LEATHER = buildLeatherPlays();
     renderFishingDynamic();
     renderAlchDynamic();
     renderCookDynamic();
     renderEngDynamic();
+    renderLeatherDynamic();
   }
 
   function tabFromHash() {
@@ -1826,19 +2221,21 @@
     if (h.indexOf("alch") !== -1) return "alchemy";
     if (h.indexOf("cook") !== -1) return "cooking";
     if (h.indexOf("eng") !== -1) return "engineering";
+    if (h.indexOf("leather") !== -1) return "leatherworking";
     return "fishing";
   }
 
   function setTab(tab, writeHash) {
-    if (tab !== "alchemy" && tab !== "cooking" && tab !== "engineering") tab = "fishing";
+    if (["alchemy", "cooking", "engineering", "leatherworking"].indexOf(tab) === -1) tab = "fishing";
     S.tab = tab;
     var fish = tab === "fishing", alch = tab === "alchemy", cook = tab === "cooking",
-        eng = tab === "engineering";
+        eng = tab === "engineering", lw = tab === "leatherworking";
     var tabs = [
       ["#tabFishing", "#panel-fishing", fish],
       ["#tabAlchemy", "#panel-alchemy", alch],
       ["#tabCooking", "#panel-cooking", cook],
-      ["#tabEngineering", "#panel-engineering", eng]
+      ["#tabEngineering", "#panel-engineering", eng],
+      ["#tabLeatherworking", "#panel-leatherworking", lw]
     ];
     tabs.forEach(function (t) {
       $(t[0]).classList.toggle("active", t[2]);
@@ -1848,7 +2245,9 @@
     if (writeHash && window.history && history.replaceState) {
       history.replaceState(null, "",
         fish ? location.pathname + location.search :
-        (alch ? "#alchemy" : (cook ? "#cooking" : "#engineering")));
+        (alch ? "#alchemy" :
+        (cook ? "#cooking" :
+        (eng ? "#engineering" : "#leatherworking"))));
     }
   }
 
@@ -1869,14 +2268,17 @@
     $("#aCut").value = String(S.cut);
     $("#cCut").value = String(S.cut);
     $("#eCut").value = String(S.cut);
+    $("#lCut").value = String(S.cut);
     $("#sort").value = S.sort;
     $("#aSort").value = A.sort;
     $("#cSort").value = K.sort;
     $("#eSort").value = E.sort;
+    $("#lSort").value = L.sort;
     $("#hideIlliquid").checked = S.hideIlliquid;
     $("#aHideIlliquid").checked = A.hideIlliquid;
     $("#cHideIlliquid").checked = K.hideIlliquid;
     $("#eHideIlliquid").checked = E.hideIlliquid;
+    $("#lHideIlliquid").checked = L.hideIlliquid;
 
     $("#mode").addEventListener("change", function (e) {
       S.mode = e.target.value;
@@ -1887,6 +2289,7 @@
     $("#aCut").addEventListener("change", function (e) { setCut(e.target.value); });
     $("#cCut").addEventListener("change", function (e) { setCut(e.target.value); });
     $("#eCut").addEventListener("change", function (e) { setCut(e.target.value); });
+    $("#lCut").addEventListener("change", function (e) { setCut(e.target.value); });
     $("#zone").addEventListener("change", function (e) { S.zone = e.target.value; renderTable(); renderZones(); });
     $("#sort").addEventListener("change", function (e) {
       S.sort = e.target.value; S.dir = defaultSortDir(S.sort); renderTable();
@@ -1923,37 +2326,51 @@
     $("#eHideIlliquid").addEventListener("change", function (e) { E.hideIlliquid = e.target.checked; renderEngTable(); });
     $("#eCopyList").addEventListener("click", copyEngList);
 
+    $("#lCat").addEventListener("change", function (e) { L.cat = e.target.value; renderLeatherTable(); });
+    $("#lSort").addEventListener("change", function (e) {
+      L.sort = e.target.value; L.dir = defaultSortDir(L.sort); renderLeatherTable();
+    });
+    $("#lSearch").addEventListener("input", function (e) { L.search = e.target.value; renderLeatherTable(); });
+    $("#lHideIlliquid").addEventListener("change", function (e) { L.hideIlliquid = e.target.checked; renderLeatherTable(); });
+    $("#lCopyList").addEventListener("click", copyLeatherList);
+
     bindHeaderSort("#plays", S, "#sort", renderTable);
     bindHeaderSort("#alchPlays", A, "#aSort", renderAlchTable);
     bindHeaderSort("#cookPlays", K, "#cSort", renderCookTable);
     bindHeaderSort("#engPlays", E, "#eSort", renderEngTable);
+    bindHeaderSort("#leatherPlays", L, "#lSort", renderLeatherTable);
 
     $("#tabFishing").addEventListener("click", function () { setTab("fishing", true); });
     $("#tabAlchemy").addEventListener("click", function () { setTab("alchemy", true); });
     $("#tabCooking").addEventListener("click", function () { setTab("cooking", true); });
     $("#tabEngineering").addEventListener("click", function () { setTab("engineering", true); });
+    $("#tabLeatherworking").addEventListener("click", function () { setTab("leatherworking", true); });
     window.addEventListener("hashchange", function () { setTab(tabFromHash(), false); });
 
     ALL = buildPlays();
     ALCH = buildAlchPlays();
     COOK = buildCookPlays();
     ENG = buildEngPlays();
+    LEATHER = buildLeatherPlays();
     renderFishingDynamic();
     renderAlchDynamic();
     renderCookDynamic();
     renderEngDynamic();
+    renderLeatherDynamic();
     renderPantry();
     renderCookPantry();
     renderEngPantry();
+    renderLeatherPantry();
 
     setTab(tabFromHash(), false);
 
     $("#buildInfo").textContent = "Board generated " + (D.generated_display || "\u2014") +
       " \u00b7 " + Object.keys(items).length + " catches \u00b7 " +
       Object.keys(alchItems).length + " alchemy + " + Object.keys(cookItems).length + " cooking + " +
-      Object.keys(engItems).length + " engineering items \u00b7 " +
+      Object.keys(engItems).length + " engineering + " +
+      Object.keys(lwItems).length + " leatherworking items \u00b7 " +
       alchRecipes.length + " alchemy + " + cookRecipes.length + " cooking + " +
-      engRecipes.length + " engineering recipes \u00b7 " +
+      engRecipes.length + " engineering + " + lwRecipes.length + " leatherworking recipes \u00b7 " +
       (D.failures || 0) + " fetch failures";
   }
 

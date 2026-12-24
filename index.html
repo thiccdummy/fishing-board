@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hench 4 Life — Guild Profit Board | WoW Forever</title>
-<meta name="description" content="Hench 4 Life: the Monarch's fishing, alchemy, cooking and engineering profit board for World of Warcraft Forever (US PvP Alliance), built from ForeverEcon price scans.">
+<meta name="description" content="Hench 4 Life: the Monarch's fishing, alchemy, cooking, engineering and leatherworking profit board for World of Warcraft Forever (US PvP Alliance), built from ForeverEcon price scans.">
 <meta name="theme-color" content="#0b0611">
 
 <!-- Link previews (Discord, Slack, iMessage). Absolute URLs are required.
@@ -12,17 +12,17 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Hench 4 Life">
 <meta property="og:title" content="Hench 4 Life — Guild Profit Board">
-<meta property="og:description" content="Live WoW Forever PvP Alliance prices: what to fish, what to brew, what to cook, what to build, and where the margin is. Refreshed every 30 minutes.">
+<meta property="og:description" content="Live WoW Forever PvP Alliance prices: what to fish, what to brew, what to cook, what to engineer, what to stitch, and where the margin is. Refreshed every 30 minutes.">
 <meta property="og:url" content="https://thiccdummy.github.io/guild-profit-board/">
-<meta property="og:image" content="https://thiccdummy.github.io/guild-profit-board/assets/og.png?v=6">
+<meta property="og:image" content="https://thiccdummy.github.io/guild-profit-board/assets/og.png?v=7">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Hench 4 Life — the Monarch's Guild Profit Board for WoW Forever">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Hench 4 Life — Guild Profit Board">
-<meta name="twitter:description" content="Live WoW Forever PvP Alliance prices: what to fish, what to brew, what to cook, what to build, and where the margin is. Refreshed every 30 minutes.">
-<meta name="twitter:image" content="https://thiccdummy.github.io/guild-profit-board/assets/og.png?v=6">
+<meta name="twitter:description" content="Live WoW Forever PvP Alliance prices: what to fish, what to brew, what to cook, what to engineer, what to stitch, and where the margin is. Refreshed every 30 minutes.">
+<meta name="twitter:image" content="https://thiccdummy.github.io/guild-profit-board/assets/og.png?v=7">
 
 <link rel="stylesheet" href="assets/style.css">
 </head>
@@ -65,6 +65,9 @@
     </button>
     <button class="tab" id="tabEngineering" role="tab" aria-selected="false" aria-controls="panel-engineering" type="button">
       <span class="tab-glyph" aria-hidden="true">&#9881;</span> Engineering
+    </button>
+    <button class="tab" id="tabLeatherworking" role="tab" aria-selected="false" aria-controls="panel-leatherworking" type="button">
+      <span class="tab-glyph" aria-hidden="true">&#129525;</span> Leatherworking
     </button>
   </nav>
 
@@ -482,6 +485,121 @@
     </section>
   </div>
 
+  <!-- ============================== LEATHERWORKING ============================== -->
+  <div id="panel-leatherworking" role="tabpanel" aria-labelledby="tabLeatherworking" class="hidden">
+    <section class="kpis" id="lKpis"></section>
+
+    <section class="controls" aria-label="Leatherworking controls">
+      <label>
+        <span>Category</span>
+        <select id="lCat">
+          <option value="">Everything</option>
+          <option value="kit">Armor kits &amp; camp</option>
+          <option value="goods">Leathers &amp; trade goods</option>
+          <option value="head">Head</option>
+          <option value="shoulder">Shoulder</option>
+          <option value="back">Back</option>
+          <option value="chest">Chest</option>
+          <option value="wrist">Wrist</option>
+          <option value="hands">Hands</option>
+          <option value="waist">Waist</option>
+          <option value="legs">Legs</option>
+          <option value="feet">Feet</option>
+        </select>
+      </label>
+      <label>
+        <span>Auction house</span>
+        <select id="lCut">
+          <option value="5">Capital city (5% cut)</option>
+          <option value="15">Goblin house (15% cut)</option>
+        </select>
+      </label>
+      <label>
+        <span>Sort by</span>
+        <select id="lSort">
+          <option value="net">Net profit / craft</option>
+          <option value="margin">Profit margin %</option>
+          <option value="sold">Sold per day</option>
+          <option value="pool">Market size / day</option>
+          <option value="cost">Mats cost (cheapest first)</option>
+          <option value="output">Output price</option>
+          <option value="outputVendor">Vendor price</option>
+          <option value="mats">Materials</option>
+          <option value="effect">Effect</option>
+          <option value="verdict">Verdict</option>
+          <option value="name">Recipe name</option>
+        </select>
+      </label>
+      <label>
+        <span>Search</span>
+        <input id="lSearch" type="search" placeholder="gloves, dragonscale, armor kit…" autocomplete="off">
+      </label>
+      <label class="check">
+        <input id="lHideIlliquid" type="checkbox" checked>
+        <span>Hide illiquid (&lt;25 sold/day)</span>
+      </label>
+      <button id="lCopyList" class="btn" type="button">Copy shopping list</button>
+    </section>
+
+    <p class="hint" id="lHint"></p>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>What to make, and what to do with it</h2>
+        <span class="count" id="lRowCount"></span>
+      </div>
+      <div class="table-wrap">
+        <table id="leatherPlays">
+          <thead>
+            <tr>
+              <th class="l" data-sort="name"><button type="button" class="th-sort" data-sort="name">Recipe<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="l" data-sort="effect" title="What the item does when used (ForeverEcon item text)"><button type="button" class="th-sort" data-sort="effect">Effect<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="l" data-sort="mats"><button type="button" class="th-sort" data-sort="mats">Materials (per craft)<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="r" data-sort="cost" title="Sum of each material's lowest buyout × quantity"><button type="button" class="th-sort" data-sort="cost">Mats cost<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="r" data-sort="output" title="Lowest buyout of the output, per unit"><button type="button" class="th-sort" data-sort="output">Output<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="r" data-sort="outputVendor" title="What a vendor pays per unit (client data, no auction cut)"><button type="button" class="th-sort" data-sort="outputVendor">Vendor<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="r" data-sort="net" title="Best crafted exit (AH after cut, or vendor) minus mats cost"><button type="button" class="th-sort" data-sort="net">Net profit / craft<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="r" data-sort="margin" title="Net profit / craft as a share of mats cost"><button type="button" class="th-sort" data-sort="margin">Profit margin<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="r" data-sort="sold"><button type="button" class="th-sort" data-sort="sold">Sold / day<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="r" data-sort="pool"><button type="button" class="th-sort" data-sort="pool">Market / day<span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="l" data-sort="verdict"><button type="button" class="th-sort" data-sort="verdict">Verdict<span class="sort-ind" aria-hidden="true"></span></button></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="fineprint">
+        Every recipe assumes you buy each material at its lowest buyout. <b>Net profit / craft</b> is
+        the best crafted exit — sell the output on the AH after the cut, or vendor it — minus what
+        the mats cost; any multi-unit yield (the <b>creates</b> chip) counts the whole batch.
+        <b>Profit margin</b> is that profit as a share of the mats cost. When selling the materials
+        themselves would pay more than crafting, net profit is negative and the verdict says
+        <b>SELL MATS</b>. Categories split armor by slot (from ForeverEcon's item labels) plus armor
+        kits &amp; camp and leathers &amp; trade goods. <b>Effect</b> is the item's “What it does”
+        text from ForeverEcon; most armor and leathers list none. Recipes tagged <b>DATAMINED</b> are
+        Forever additions found in client data via ForeverEcon, not official patch notes; the three
+        untagged recipes (Rugged Armor Kit, Cured Rugged Hide, Thick Armor Kit) are original-game
+        recipes that ForeverEcon lists for Forever. Leatherworking has no per-craft cooldown: the
+        Camp Tent, Tanning Rack and Sewing Machine are camping features that share a 1-hour cooldown
+        per character, so profit is per craft, not a daily wage. Prices and volumes are pooled across
+        <b>every US PvP Alliance realm</b> by the source, not specific to your realm, and are a
+        snapshot — not a live feed. Market / day is <em>output buyout × sold/day × (1 − cut)</em>.
+      </p>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Materials the tannery leans on</h2>
+      </div>
+      <div class="zones" id="lPantry"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Traps worth knowing</h2></div>
+      <ul class="traps" id="lTraps"></ul>
+    </section>
+  </div>
+
   <footer>
     <p>
       Built for a guild, from public numbers on
@@ -491,10 +609,10 @@
     </p>
     <p>
       Fishing zone loot and skill requirements are original-game data, not re-verified in Forever;
-      alchemy, cooking and engineering recipes tagged DATAMINED are Forever additions found in
-      client data, and untagged recipes are original-game recipes that ForeverEcon lists for
-      Forever. ForeverEcon pools all US PvP Alliance realms, so prices are not realm-specific. No
-      drop rates are published anywhere, so this board never invents gold-per-hour.
+      alchemy, cooking, engineering and leatherworking recipes tagged DATAMINED are Forever additions
+      found in client data, and untagged recipes are original-game recipes that ForeverEcon lists
+      for Forever. ForeverEcon pools all US PvP Alliance realms, so prices are not realm-specific.
+      No drop rates are published anywhere, so this board never invents gold-per-hour.
     </p>
     <p class="motto">Henchmen, not minions.</p>
     <p id="buildInfo"></p>

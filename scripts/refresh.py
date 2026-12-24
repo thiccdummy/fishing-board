@@ -4,9 +4,8 @@ Refresh ForeverEcon prices into assets/data.js
 
 Reads the public item pages on foreverecon.com (robots.txt allows /), pulls the
 same five numbers the site shows -- current price, lowest buyout, listed depth,
-estimated sold/day, 7-day trend and vendor price -- for the fishing catalog, the
-alchemy catalog, the cooking catalog and the engineering catalog, and rewrites
-assets/data.js.
+estimated sold/day, 7-day trend and vendor price -- for the fishing, alchemy,
+cooking, engineering and leatherworking catalogs, and rewrites assets/data.js.
 
 Market
 ------
@@ -18,9 +17,10 @@ site ever stops honouring it, so the board can never silently mix markets.
 Design notes
 ------------
 * No third-party packages. GitHub Actions has Python preinstalled.
-* ~668 requests per run (38 fishing + 95 alchemy + 235 cooking + 359 engineering
-  item rows; rows already fetched for another tab are reused), with a delay, a
-  descriptive UA, gzip and retries. If half the pages fail, or buyouts stop
+* ~1,239 unique item pages per run (all items referenced by the five catalogs;
+  shared materials are fetched once), one persistent HTTPS connection with at
+  least 0.55 s between request starts, a descriptive UA, gzip and retries. If
+  too many pages fail, the source challenges us (HTTP 403/429), or buyouts stop
   parsing, the run exits non-zero and keeps the last good snapshot.
 * A failed page never blanks the board: the previous value is kept from
   data/latest.json, and the item is flagged as stale.
@@ -37,12 +37,11 @@ from __future__ import annotations
 import argparse
 import gzip
 import html as html_mod
+import http.client
 import json
 import re
 import sys
 import time
-import urllib.error
-import urllib.request
 import zlib
 from datetime import datetime, timezone
 from pathlib import Path
@@ -56,6 +55,9 @@ from cooking_catalog import COOKING_CATS, COOKING_ITEMS, COOKING_RECIPES  # noqa
 from engineering_catalog import (  # noqa: E402
     ENGINEERING_CATS, ENGINEERING_ITEMS, ENGINEERING_RECIPES,
 )
+from leatherworking_catalog import (  # noqa: E402
+    LEATHERWORKING_CATS, LEATHERWORKING_ITEMS, LEATHERWORKING_RECIPES,
+)
 
 ROOT = SCRIPT_DIR.parent
 DATA_DIR = ROOT / "data"
@@ -65,15 +67,28 @@ OUT_JS = ROOT / "assets" / "data.js"
 CONFIG = ROOT / "assets" / "config.js"
 
 BASE = "https://foreverecon.com"
+HOST = "foreverecon.com"
 MARKET_ID = "us-pvp-alliance"
 MARKET = "PvP Alliance US"          # how ForeverEcon labels this market
 COOKIE = f"fe_market={MARKET_ID}"
 UA = (
     "GuildProfitBoard/2.0 (personal guild dashboard; "
-    "reads ~668 public pages every 30 min; contact: set-your-email-here)"
+    "reads ~1,239 public pages every 30 min; contact: set-your-email-here)"
 )
-DELAY = 0.35
+# Deliberately one request at a time on one keep-alive connection; measure the
+# gap from request start to request start. 1239 pages then take ~11 minutes.
+MIN_INTERVAL = 0.55
 TIMEOUT = 25
+REQUEST_HEADERS = {
+    "User-Agent": UA,
+    "Accept": "text/html,application/xhtml+xml",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Accept-Encoding": "gzip, deflate",
+    "Cache-Control": "no-cache",
+    "Pragma": "no-cache",
+    "Cookie": COOKIE,
+    "Connection": "keep-alive",
+}
 
 ALCHEMY_CATS = {
     "flask": "Flasks",
@@ -244,33 +259,72 @@ ZONES = [
 # --------------------------------------------------------------------------
 # Fetch + parse
 # --------------------------------------------------------------------------
-def fetch(url: str) -> str:
-    req = urllib.request.Request(url, headers={
-        "User-Agent": UA,
-        "Accept": "text/html,application/xhtml+xml",
-        "Accept-Language": "en-US,en;q=0.9",
-        "Accept-Encoding": "gzip, deflate",
-        "Cache-Control": "no-cache",
-        "Pragma": "no-cache",
-        "Cookie": COOKIE,
-    })
-    last = None
-    for attempt in range(3):
-        try:
-            with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
-                if r.status != 200:
-                    raise urllib.error.HTTPError(url, r.status, "bad status", r.headers, None)
-                enc = (r.headers.get("Content-Encoding") or "").lower()
-                body = r.read()
+class BlockedError(RuntimeError):
+    """The source answered with a bot challenge / rate limit (403/429)."""
+
+
+class Fetcher:
+    """Sequential keep-alive client: one connection, paced request starts."""
+
+    def __init__(self) -> None:
+        self.conn: http.client.HTTPSConnection | None = None
+        self.next_start = 0.0
+
+    def close(self) -> None:
+        if self.conn is not None:
+            try:
+                self.conn.close()
+            except OSError:
+                pass
+            self.conn = None
+
+    def get(self, url: str) -> str:
+        path = url[len(BASE):] if url.startswith(BASE) else url
+        last: Exception | None = None
+        for attempt in range(3):
+            wait = self.next_start - time.monotonic()
+            if wait > 0:
+                time.sleep(wait)
+            self.next_start = time.monotonic() + MIN_INTERVAL
+            try:
+                if self.conn is None:
+                    self.conn = http.client.HTTPSConnection(HOST, timeout=TIMEOUT)
+                self.conn.request("GET", path, headers=REQUEST_HEADERS)
+                resp = self.conn.getresponse()
+                body = resp.read()
+                if resp.will_close:
+                    self.close()
+                if resp.status != 200:
+                    if resp.status in (403, 429):
+                        raise BlockedError(
+                            f"HTTP {resp.status} bot challenge from ForeverEcon "
+                            f"(Retry-After={resp.getheader('Retry-After')}, "
+                            f"X-Vercel-Mitigated={resp.getheader('X-Vercel-Mitigated')})"
+                        )
+                    raise RuntimeError(f"HTTP {resp.status} for {path}")
+                enc = (resp.getheader("Content-Encoding") or "").lower()
                 if "gzip" in enc:
                     body = gzip.decompress(body)
                 elif "deflate" in enc:
                     body = zlib.decompress(body)
                 return body.decode("utf-8", "replace")
-        except Exception as exc:                      # noqa: BLE001
-            last = exc
-            time.sleep(1.5 * (attempt + 1))
-    raise last
+            except BlockedError:
+                self.close()
+                raise
+            except Exception as exc:                      # noqa: BLE001
+                last = exc
+                self.close()
+                if attempt < 2:
+                    time.sleep(1.5 * (attempt + 1))
+        assert last is not None
+        raise last
+
+
+_fetcher = Fetcher()
+
+
+def fetch(url: str) -> str:
+    return _fetcher.get(url)
 
 
 def to_lines(page: str) -> list[str]:
@@ -446,6 +500,24 @@ def engineering_recipe_rows() -> list[dict]:
     } for r in ENGINEERING_RECIPES]
 
 
+def leatherworking_recipe_rows() -> list[dict]:
+    """Leatherworking catalog as shipped in data.js (URLs + mats + effects)."""
+    return [{
+        "key": r["key"],
+        "name": r["name"],
+        "cat": r["cat"],
+        "classic": bool(r["classic"]),
+        "skill": r["skill"],
+        "cooldown": r["cooldown"],
+        "output": r["output"],
+        "makes": int(r.get("makes", 1)),
+        "mats": [[k, q] for k, q in r["mats"]],
+        "recipeUrl": f"{BASE}/recipe/{r['recipe']}",
+        "effect": r.get("effect", ""),
+        "effectFull": r.get("effect_full", ""),
+    } for r in LEATHERWORKING_RECIPES]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
@@ -472,102 +544,87 @@ def main() -> int:
     prev_alch = (cache.get("alchemy") or {}).get("items", {})
     prev_cook = (cache.get("cooking") or {}).get("items", {})
     prev_eng = (cache.get("engineering") or {}).get("items", {})
+    prev_lw = (cache.get("leatherworking") or {}).get("items", {})
     items: dict[str, dict] = {}
     alch_items: dict[str, dict] = {}
     cook_items: dict[str, dict] = {}
     eng_items: dict[str, dict] = {}
+    lw_items: dict[str, dict] = {}
     failures = 0
-    total = len(CATALOG) + len(ALCHEMY_ITEMS) + len(COOKING_ITEMS) + len(ENGINEERING_ITEMS)
 
-    def fetch_row(idx: int, key: str, slug: str, row: dict, prev_map: dict) -> dict:
-        nonlocal failures
-        row = dict(row)
-        fallback = row.get("name") or slug
+    specs = [
+        {"name": "fishing", "items": CATALOG, "out": items, "prev": prev, "fish": True},
+        {"name": "alchemy", "items": ALCHEMY_ITEMS, "out": alch_items, "prev": prev_alch, "fish": False},
+        {"name": "cooking", "items": COOKING_ITEMS, "out": cook_items, "prev": prev_cook, "fish": False},
+        {"name": "engineering", "items": ENGINEERING_ITEMS, "out": eng_items, "prev": prev_eng, "fish": False},
+        {"name": "leatherworking", "items": LEATHERWORKING_ITEMS, "out": lw_items, "prev": prev_lw, "fish": False},
+    ]
+
+    # Every item page is read once, even when several tabs use the same slug.
+    unique: dict[str, str] = {}
+    for spec in specs:
+        for item in spec["items"]:
+            slug = item["slug"]
+            if slug not in unique:
+                unique[slug] = item.get("name") or slug
+    total = len(unique)
+    fetched: dict[str, dict | None] = {}
+    consecutive = 0
+
+    for idx, (slug, name) in enumerate(unique.items(), 1):
         try:
             got = scrape(slug)
-            price_ok = isinstance(got["price"], (int, float))
-            row.update(got)
-            if not row.get("name"):
-                row["name"] = fallback
-            if not price_ok and key in prev_map and isinstance(prev_map[key].get("price"), (int, float)):
-                row["price"] = prev_map[key].get("price")
-                row["price_carried"] = True
-            row["fetched"] = True
-            if not isinstance(row.get("vendor"), (int, float)) and \
-                    isinstance(prev_map.get(key, {}).get("vendor"), (int, float)):
-                row["vendor"] = prev_map[key]["vendor"]
+            fetched[slug] = got
+            consecutive = 0
+            price_ok = isinstance(got.get("price"), (int, float))
             flag = "" if price_ok else "  (no price listed)"
-            print(f"[{idx:3}/{total}] {row['name']:<32} "
-                  f"price={row['price']} buyout={row['buyout']} sold={row['sold']} "
-                  f"vendor={row.get('vendor')}{flag}")
+            print(f"[{idx:4}/{total}] {name:<32} "
+                  f"price={got.get('price')} buyout={got.get('buyout')} sold={got.get('sold')} "
+                  f"vendor={got.get('vendor')}{flag}")
         except Exception as exc:                       # noqa: BLE001
             failures += 1
-            print(f"[{idx:3}/{total}] {fallback:<32} FAILED: {exc}", file=sys.stderr)
-            row["fetched"] = False
-            if key in prev_map:
-                row.update({k: prev_map[key].get(k) for k in
-                            ("price", "buyout", "listed", "sold", "trend", "vendor")})
-                row["price_carried"] = True
-        return row
+            consecutive += 1
+            fetched[slug] = None
+            print(f"[{idx:4}/{total}] {name:<32} FAILED: {exc}", file=sys.stderr)
+            if isinstance(exc, BlockedError) or consecutive >= 5:
+                print(f"error: aborting refresh after {consecutive} consecutive failures "
+                      f"(last: {exc}) — keeping the last good snapshot.",
+                      file=sys.stderr)
+                return 2
 
-    for idx, item in enumerate(CATALOG, 1):
-        key, slug = item["key"], item["slug"]
-        row = {k: v for k, v in item.items() if k not in {"slug"}}
-        row["slug"] = slug
-        row["url"] = f"{BASE}/item/{slug}"
-        items[key] = fetch_row(idx, key, slug, row, prev)
-        time.sleep(DELAY)
-
-    for idx, item in enumerate(ALCHEMY_ITEMS, 1):
-        slug = item["slug"]
-        row = {"slug": slug, "name": item["name"], "url": f"{BASE}/item/{slug}"}
-        alch_items[slug] = fetch_row(len(CATALOG) + idx, slug, slug, row, prev_alch)
-        time.sleep(DELAY)
-
-    # Cooking shares many reagents with fishing/alchemy (spices, water, herbs,
-    # raw fish). Reuse those rows so the source is only read once per run.
-    known = {row["slug"]: row for row in items.values() if row.get("slug")}
-    known.update(alch_items)
-    cook_offset = len(CATALOG) + len(ALCHEMY_ITEMS)
-    reused = 0
-    for idx, item in enumerate(COOKING_ITEMS, 1):
-        slug = item["slug"]
-        row = {"slug": slug, "name": item["name"], "url": f"{BASE}/item/{slug}"}
-        if slug in known:
-            src = known[slug]
-            for k in ("price", "buyout", "listed", "sold", "trend", "vendor",
-                      "price_carried", "fetched"):
-                if k in src:
-                    row[k] = src[k]
-            reused += 1
-            print(f"[{cook_offset + idx:3}/{total}] {item['name']:<32} "
-                  f"(reused from another tab: buyout={row.get('buyout')})")
-            cook_items[slug] = row
-            continue
-        cook_items[slug] = fetch_row(cook_offset + idx, slug, slug, row, prev_cook)
-        time.sleep(DELAY)
-
-    # Engineering shares 24 reagents with fishing/alchemy/cooking. Reuse those
-    # rows as well, so every item page is still read once per run.
-    known.update(cook_items)
-    eng_offset = len(CATALOG) + len(ALCHEMY_ITEMS) + len(COOKING_ITEMS)
-    reused_eng = 0
-    for idx, item in enumerate(ENGINEERING_ITEMS, 1):
-        slug = item["slug"]
-        row = {"slug": slug, "name": item["name"], "url": f"{BASE}/item/{slug}"}
-        if slug in known:
-            src = known[slug]
-            for k in ("price", "buyout", "listed", "sold", "trend", "vendor",
-                      "price_carried", "fetched"):
-                if k in src:
-                    row[k] = src[k]
-            reused_eng += 1
-            print(f"[{eng_offset + idx:3}/{total}] {item['name']:<32} "
-                  f"(reused from another tab: buyout={row.get('buyout')})")
-            eng_items[slug] = row
-            continue
-        eng_items[slug] = fetch_row(eng_offset + idx, slug, slug, row, prev_eng)
-        time.sleep(DELAY)
+    for spec in specs:
+        prev_map = spec["prev"]
+        out_map = spec["out"]
+        for item in spec["items"]:
+            slug = item["slug"]
+            if spec["fish"]:
+                key = item["key"]
+                row = {k: v for k, v in item.items() if k not in {"slug"}}
+                row["slug"] = slug
+                row["url"] = f"{BASE}/item/{slug}"
+            else:
+                key = slug
+                row = {"slug": slug, "name": item["name"], "url": f"{BASE}/item/{slug}"}
+            got = fetched[slug]
+            if got is not None:
+                price_ok = isinstance(got.get("price"), (int, float))
+                row.update(got)
+                if not row.get("name"):
+                    row["name"] = item.get("name") or key
+                if not price_ok and isinstance(prev_map.get(key, {}).get("price"), (int, float)):
+                    row["price"] = prev_map[key]["price"]
+                    row["price_carried"] = True
+                row["fetched"] = True
+                if not isinstance(row.get("vendor"), (int, float)) and \
+                        isinstance(prev_map.get(key, {}).get("vendor"), (int, float)):
+                    row["vendor"] = prev_map[key]["vendor"]
+            else:
+                row["fetched"] = False
+                if key in prev_map:
+                    row.update({k: prev_map[key].get(k) for k in
+                                ("price", "buyout", "listed", "sold", "trend", "vendor")})
+                    row["price_carried"] = True
+            out_map[key] = row
 
     # If the source changes its markup, every buyout can vanish while individual
     # fetches still "succeed". That is how the board went blank once: fail loudly
@@ -576,15 +633,18 @@ def main() -> int:
     alch_buyouts = sum(1 for v in alch_items.values() if isinstance(v.get("buyout"), (int, float)))
     cook_buyouts = sum(1 for v in cook_items.values() if isinstance(v.get("buyout"), (int, float)))
     eng_buyouts = sum(1 for v in eng_items.values() if isinstance(v.get("buyout"), (int, float)))
+    lw_buyouts = sum(1 for v in lw_items.values() if isinstance(v.get("buyout"), (int, float)))
     if not args.dry_run:
         if (priced_buyouts < len(CATALOG) * 0.5
                 or alch_buyouts < len(ALCHEMY_ITEMS) * 0.5
                 or cook_buyouts < len(COOKING_ITEMS) * 0.5
-                or eng_buyouts < len(ENGINEERING_ITEMS) * 0.5):
+                or eng_buyouts < len(ENGINEERING_ITEMS) * 0.5
+                or lw_buyouts < len(LEATHERWORKING_ITEMS) * 0.5):
             print(f"error: only {priced_buyouts}/{len(CATALOG)} fishing, "
                   f"{alch_buyouts}/{len(ALCHEMY_ITEMS)} alchemy, "
-                  f"{cook_buyouts}/{len(COOKING_ITEMS)} cooking and "
-                  f"{eng_buyouts}/{len(ENGINEERING_ITEMS)} engineering items have a lowest buyout. "
+                  f"{cook_buyouts}/{len(COOKING_ITEMS)} cooking, "
+                  f"{eng_buyouts}/{len(ENGINEERING_ITEMS)} engineering and "
+                  f"{lw_buyouts}/{len(LEATHERWORKING_ITEMS)} leatherworking items have a lowest buyout. "
                   f"The source layout probably changed — refusing to overwrite good data.",
                   file=sys.stderr)
             return 2
@@ -597,6 +657,7 @@ def main() -> int:
     now = datetime.now(timezone.utc)
     alchemy_recipes = alchemy_recipe_rows()
     engineering_recipes = engineering_recipe_rows()
+    leatherworking_recipes = leatherworking_recipe_rows()
     payload = {
         "generated": now.isoformat(timespec="seconds"),
         "generated_display": now.strftime("%b %d, %Y %H:%M UTC"),
@@ -632,13 +693,21 @@ def main() -> int:
             "cooldown_source": "Client item text via ForeverEcon (camping features share a 1-hour cooldown)",
             "failures": sum(1 for v in eng_items.values() if not v.get("fetched")),
         },
+        "leatherworking": {
+            "items": lw_items,
+            "recipes": leatherworking_recipes,
+            "categories": LEATHERWORKING_CATS,
+            "cooldown_source": "Client item text via ForeverEcon (camping features share a 1-hour cooldown)",
+            "failures": sum(1 for v in lw_items.values() if not v.get("fetched")),
+        },
     }
 
     if args.dry_run:
         print(json.dumps({"items": payload["items"],
                           "alchemy": payload["alchemy"]["items"],
                           "cooking": payload["cooking"]["items"],
-                          "engineering": payload["engineering"]["items"]}, indent=2)[:3000])
+                          "engineering": payload["engineering"]["items"],
+                          "leatherworking": payload["leatherworking"]["items"]}, indent=2)[:3000])
         return 0
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -659,21 +728,24 @@ def main() -> int:
                  if isinstance(v.get("buyout"), (int, float))}
     eng_snap = {k: v.get("buyout") for k, v in eng_items.items()
                 if isinstance(v.get("buyout"), (int, float))}
+    lw_snap = {k: v.get("buyout") for k, v in lw_items.items()
+               if isinstance(v.get("buyout"), (int, float))}
     with HISTORY.open("a") as fh:
         fh.write(json.dumps({"ts": payload["generated"], "buyout": snap,
                              "alchemy": alch_snap, "cooking": cook_snap,
-                             "engineering": eng_snap}) + "\n")
+                             "engineering": eng_snap, "leatherworking": lw_snap}) + "\n")
 
     priced = sum(1 for v in items.values() if isinstance(v.get("price"), (int, float)))
     alch_priced = sum(1 for v in alch_items.values() if isinstance(v.get("price"), (int, float)))
     cook_priced = sum(1 for v in cook_items.values() if isinstance(v.get("price"), (int, float)))
     eng_priced = sum(1 for v in eng_items.values() if isinstance(v.get("price"), (int, float)))
+    lw_priced = sum(1 for v in lw_items.values() if isinstance(v.get("price"), (int, float)))
     print(f"\nWrote {OUT_JS.relative_to(ROOT)}  "
           f"({priced}/{len(items)} fishing + {alch_priced}/{len(alch_items)} alchemy + "
           f"{cook_priced}/{len(cook_items)} cooking + "
-          f"{eng_priced}/{len(eng_items)} engineering items priced; "
-          f"{reused} cooking + {reused_eng} engineering rows reused; "
-          f"{failures} fetch failures)")
+          f"{eng_priced}/{len(eng_items)} engineering + "
+          f"{lw_priced}/{len(lw_items)} leatherworking items priced; "
+          f"{total} unique item pages fetched; {failures} fetch failures)")
     return 0
 
 

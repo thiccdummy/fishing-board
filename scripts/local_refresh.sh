@@ -65,7 +65,7 @@ base=$(git rev-parse origin/main)
 git reset --hard --quiet origin/main
 
 # 1. Scrape. A source hiccup is worth retrying before giving up for this cycle.
-#    --min-age 14: the full ~668-page scan takes several minutes, so the other
+#    --min-age 14: the full ~1,239-page scan takes several minutes, so the other
 #    path's mid-window check is only ~6 minutes after the fresh snapshot and
 #    skips, while this timer's next slot is ~21 minutes after it and runs. That
 #    keeps the 30-minute cadence without both paths scraping the same window.

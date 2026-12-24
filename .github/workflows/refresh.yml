@@ -7,7 +7,7 @@ on:
   schedule:
     # Every 30 minutes at :07 and :37 UTC. The local timer covers :22 and :52,
     # and both sides skip a scrape if the other refreshed less than ~14 minutes
-    # ago. A full 668-page scan takes several minutes, so the guard is below the
+    # ago. A full ~1,239-page scan takes several minutes, so the guard is below the
     # old 22 minutes to keep the 30-minute cadence while still keeping the two
     # paths from scraping the same half-hour window twice. GitHub's scheduler
     # can drop runs under load; the other attempts cover for it.

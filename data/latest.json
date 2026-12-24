@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-24T12:36:17+00:00",
-  "generated_display": "Dec 24, 2026 12:36 UTC",
+  "generated": "2026-12-24T13:05:25+00:00",
+  "generated_display": "Dec 24, 2026 13:05 UTC",
   "market": "PvP Alliance US",
   "market_id": "us-pvp-alliance",
   "source": "https://foreverecon.com",
@@ -9440,7 +9440,7 @@
         "buyout": null,
         "listed": null,
         "sold": null,
-        "trend": 141.2,
+        "trend": 141.1,
         "vendor": 1000,
         "price_carried": true,
         "fetched": true
@@ -10427,7 +10427,7 @@
         "buyout": null,
         "listed": null,
         "sold": null,
-        "trend": 22.3,
+        "trend": 0.0,
         "vendor": 4000,
         "price_carried": true,
         "fetched": true
@@ -11833,7 +11833,7 @@
         "buyout": null,
         "listed": null,
         "sold": null,
-        "trend": 2.6,
+        "trend": -3.1,
         "vendor": 11739,
         "price_carried": true,
         "fetched": true
@@ -20802,7 +20802,7 @@
         "buyout": null,
         "listed": null,
         "sold": null,
-        "trend": 4.3,
+        "trend": -16.6,
         "vendor": 26071,
         "price_carried": true,
         "fetched": true
@@ -21368,7 +21368,7 @@
         "buyout": null,
         "listed": null,
         "sold": null,
-        "trend": null,
+        "trend": 0.0,
         "vendor": 20152,
         "fetched": true
       },
@@ -23846,7 +23846,7 @@
         "buyout": null,
         "listed": null,
         "sold": null,
-        "trend": 1.0,
+        "trend": 216.2,
         "vendor": 723,
         "fetched": true
       },
@@ -26201,7 +26201,7 @@
         "buyout": null,
         "listed": null,
         "sold": null,
-        "trend": -38.9,
+        "trend": null,
         "vendor": 30639,
         "fetched": true
       },
@@ -26923,7 +26923,7 @@
         "buyout": null,
         "listed": null,
         "sold": null,
-        "trend": -0.0,
+        "trend": 15.4,
         "vendor": null,
         "price_carried": true,
         "fetched": true

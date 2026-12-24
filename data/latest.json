@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-24T13:05:25+00:00",
-  "generated_display": "Dec 24, 2026 13:05 UTC",
+  "generated": "2026-12-24T13:38:13+00:00",
+  "generated_display": "Dec 24, 2026 13:38 UTC",
   "market": "PvP Alliance US",
   "market_id": "us-pvp-alliance",
   "source": "https://foreverecon.com",
@@ -4974,7 +4974,7 @@
         "buyout": null,
         "listed": null,
         "sold": null,
-        "trend": 252.4,
+        "trend": 2.9,
         "vendor": 125,
         "price_carried": true,
         "fetched": true
@@ -10669,7 +10669,7 @@
         "buyout": null,
         "listed": null,
         "sold": null,
-        "trend": 838.6,
+        "trend": 700.0,
         "vendor": 400,
         "fetched": true
       },
@@ -11833,7 +11833,7 @@
         "buyout": null,
         "listed": null,
         "sold": null,
-        "trend": -3.1,
+        "trend": 53.5,
         "vendor": 11739,
         "price_carried": true,
         "fetched": true
@@ -13435,7 +13435,7 @@
         "buyout": null,
         "listed": null,
         "sold": null,
-        "trend": -45.3,
+        "trend": -45.1,
         "vendor": 5930,
         "fetched": true
       },
@@ -21055,7 +21055,7 @@
         "buyout": null,
         "listed": null,
         "sold": null,
-        "trend": 45.5,
+        "trend": 37.7,
         "vendor": null,
         "price_carried": true,
         "fetched": true
@@ -21743,7 +21743,7 @@
         "buyout": null,
         "listed": null,
         "sold": null,
-        "trend": -59.2,
+        "trend": -59.7,
         "vendor": null,
         "fetched": true
       },
@@ -23124,7 +23124,7 @@
         "buyout": null,
         "listed": null,
         "sold": null,
-        "trend": 838.6,
+        "trend": 700.0,
         "vendor": 400,
         "fetched": true
       },
@@ -23846,7 +23846,7 @@
         "buyout": null,
         "listed": null,
         "sold": null,
-        "trend": 216.2,
+        "trend": 1.0,
         "vendor": 723,
         "fetched": true
       },
@@ -26201,7 +26201,7 @@
         "buyout": null,
         "listed": null,
         "sold": null,
-        "trend": null,
+        "trend": -28.8,
         "vendor": 30639,
         "fetched": true
       },
@@ -26863,7 +26863,7 @@
         "buyout": null,
         "listed": null,
         "sold": null,
-        "trend": 12.6,
+        "trend": -5.0,
         "vendor": null,
         "fetched": true
       },

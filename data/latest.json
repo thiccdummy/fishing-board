@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-26T11:05:07+00:00",
-  "generated_display": "Dec 26, 2026 11:05 UTC",
+  "generated": "2026-12-26T11:34:14+00:00",
+  "generated_display": "Dec 26, 2026 11:34 UTC",
   "market": "PvP Alliance US",
   "market_id": "us-pvp-alliance",
   "source": "https://foreverecon.com",
@@ -24097,7 +24097,7 @@
         "buyout": null,
         "listed": null,
         "sold": null,
-        "trend": 268.4,
+        "trend": 258.5,
         "vendor": 250,
         "price_carried": true,
         "fetched": true
